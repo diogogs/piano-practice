@@ -54,6 +54,11 @@
   #scrim { display:none; }
   input[type=range] { width:110px; }
   input[type=file] { display:none; }
+  .txt { flex:1; min-width:0; background:#1d1f24; color:var(--text); border:1px solid #4a4e58; border-radius:8px; padding:8px 10px; font:inherit; font-size:16px; -webkit-user-select:text; user-select:text; }
+  .cplist li .n { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .cplist li .st { font-size:12px; color:var(--muted); }
+  .cplist li .st.bad { color:var(--bad); }
+  .cplist li.cur .n { color:var(--accent); }
   /* Phone / small screens: settings move into a drawer, controls get bigger */
   @media (max-width: 1000px), (max-height: 520px) {
     #menuBtn { display:block; }
@@ -95,6 +100,22 @@
     <h3>Song</h3>
     <div class="row"><select id="songSelect" title="Song"></select></div>
     <div class="row"><button id="loadBtn" title="Load a .mid file">Load .mid file…</button><button id="delBtn" title="Remove this song from the list">Remove</button><input type="file" id="fileInput"></div>
+    <h3>Library</h3>
+    <div id="libSetup">
+      <div class="row help">Connect your GitHub song library (see the songs repo's README for the token).</div>
+      <div class="row"><input id="libRepo" class="txt" placeholder="owner/repo" value="diogogs/piano-songs"></div>
+      <div class="row"><input id="libToken" class="txt" type="password" placeholder="GitHub token" autocomplete="off"></div>
+      <div class="row"><button id="libSave">Connect</button></div>
+    </div>
+    <div id="libMain" style="display:none">
+      <div class="row"><input id="ytUrl" class="txt" placeholder="Paste a YouTube link" inputmode="url"></div>
+      <div class="row"><input id="ytName" class="txt" placeholder="Song name (optional)"></div>
+      <div class="row"><button id="ytAdd">＋ Add from YouTube</button><button id="libRefresh" title="Refresh">⟳</button></div>
+      <ul class="cplist" id="reqList"></ul>
+      <ul class="cplist" id="libList"></ul>
+      <div class="row"><button id="libUpload">Upload .mid to library…</button><input type="file" id="libFile"></div>
+      <div class="row help"><span id="libStatus"></span> · <a href="#" id="libLogout" style="color:var(--muted)">Disconnect</a></div>
+    </div>
     <h3>Practice</h3>
     <div class="row"><button id="waitBtn" class="on" title="Wait for the right notes">Wait mode</button>
       <select id="handSelect" title="Which hand you play">
@@ -264,7 +285,7 @@ function onMidi(e) {
 // Computer keyboard
 const KEYMAP = { z:0,s:1,x:2,d:3,c:4,v:5,g:6,b:7,h:8,n:9,j:10,m:11, q:12,"2":13,w:14,"3":15,e:16,r:17,"5":18,t:19,"6":20,y:21,"7":22,u:23,i:24 };
 document.addEventListener("keydown", e => {
-  if (e.target.tagName === "SELECT" || e.metaKey || e.ctrlKey) return;
+  if (e.target.tagName === "SELECT" || e.target.tagName === "INPUT" || e.metaKey || e.ctrlKey) return;
   const k = e.key.toLowerCase();
   if (e.code === "Space") { e.preventDefault(); setPlaying(!S.playing); return; }
   if (e.key === "ArrowLeft") { e.preventDefault(); e.shiftKey ? jumpStep(-1) : setPos(S.pos - 2); return; }
@@ -279,7 +300,7 @@ document.addEventListener("keydown", e => {
   if (e.altKey && /^Digit[1-9]$/.test(e.code)) { e.preventDefault(); const cp = S.checkpoints[+e.code.slice(5) - 1]; if (cp) gotoCp(cp); return; }
   if (k in KEYMAP && !e.repeat) { noteOn(48 + 12 * S.octave + KEYMAP[k], "kbd"); }
 });
-document.addEventListener("keyup", e => { const k = e.key.toLowerCase(); if (k in KEYMAP) noteOff(48 + 12 * S.octave + KEYMAP[k]); });
+document.addEventListener("keyup", e => { if (e.target.tagName === "INPUT") return; const k = e.key.toLowerCase(); if (k in KEYMAP) noteOff(48 + 12 * S.octave + KEYMAP[k]); });
 
 // Mouse / touch on the drawn keyboard
 const pointerNotes = new Map();
@@ -508,6 +529,139 @@ $("fileInput").onchange = async e => {
   } catch (err) { banner("Could not read that file: " + err.message); }
   e.target.value = "";
 };
+
+// ---------- GitHub song library ----------
+const LIB = {
+  get repo() { return localStorage.getItem("pp.lib.repo") || ""; },
+  get token() { return localStorage.getItem("pp.lib.token") || ""; },
+  songs: [], requests: [], sha: null,
+};
+function b64utf8(str) { return btoa(unescape(encodeURIComponent(str))); }
+function b64bytes(buf) { let s = ""; const b = new Uint8Array(buf); for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); }
+async function gh(method, path, body, raw) {
+  const r = await fetch(`https://api.github.com/repos/${LIB.repo}/${path}`, {
+    method, headers: { Authorization: "Bearer " + LIB.token, Accept: raw ? "application/vnd.github.raw" : "application/vnd.github+json", ...(body ? { "Content-Type": "application/json" } : {}) },
+    body: body ? JSON.stringify(body) : undefined, cache: "no-store",
+  });
+  if (r.status === 404 && method === "GET") return null;
+  if (!r.ok) { let m = r.status + ""; try { m += " " + (await r.json()).message; } catch {} throw new Error(m); }
+  if (raw) return r.arrayBuffer();
+  return r.status === 204 ? null : r.json();
+}
+function libStatus(msg, bad) { const e = $("libStatus"); e.textContent = msg; e.style.color = bad ? "var(--bad)" : ""; }
+async function libRefresh() {
+  if (!LIB.token) return;
+  libStatus("Loading…");
+  try {
+    const f = await gh("GET", "contents/library.json");
+    LIB.sha = f ? f.sha : null;
+    LIB.songs = f ? (JSON.parse(decodeURIComponent(escape(atob(f.content.replace(/\n/g, ""))))).songs || []) : [];
+    const reqs = (await gh("GET", "contents/requests")) || [];
+    LIB.requests = [];
+    for (const r of reqs.filter(x => x.name.endsWith(".json"))) {
+      const rf = await gh("GET", "contents/" + r.path);
+      try { LIB.requests.push({ ...JSON.parse(decodeURIComponent(escape(atob(rf.content.replace(/\n/g, ""))))), _path: r.path, _sha: rf.sha }); } catch {}
+    }
+    renderLib(); libStatus(LIB.songs.length + " songs");
+  } catch (e) { libStatus("Error: " + e.message, true); }
+}
+function esc(t) { return String(t).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c])); }
+function renderLib() {
+  $("libSetup").style.display = LIB.token ? "none" : "";
+  $("libMain").style.display = LIB.token ? "" : "none";
+  const rl = $("reqList"); rl.innerHTML = "";
+  for (const r of LIB.requests) {
+    const li = document.createElement("li");
+    const failed = r.status === "failed";
+    li.innerHTML = `<span class="n">${esc(r.name || r.url)}</span><span class="st ${failed ? "bad" : ""}">${failed ? "failed" : "waiting for PC"}</span>` +
+      (failed ? `<span class="x" data-a="retry" title="Retry">⟳</span>` : "") + `<span class="x" data-a="del" title="Cancel">✕</span>`;
+    if (failed && r.error) li.title = r.error;
+    li.onclick = ev => { const a = ev.target.dataset.a; if (a === "del") cancelRequest(r); else if (a === "retry") retryRequest(r); else if (failed) banner(r.error || "Failed"); };
+    rl.appendChild(li);
+  }
+  const ul = $("libList"); ul.innerHTML = "";
+  if (!LIB.songs.length) ul.innerHTML = '<li style="cursor:default;color:var(--muted)">No songs in the library yet</li>';
+  for (const sg of [...LIB.songs].sort((a, b) => a.name.localeCompare(b.name))) {
+    const li = document.createElement("li");
+    if (S.song && S.song.id === "lib-" + sg.id) li.className = "cur";
+    li.innerHTML = `<span class="n">${esc(sg.name)}</span><span class="x" data-a="ren" title="Rename">✎</span><span class="x" data-a="del" title="Delete">✕</span>`;
+    li.onclick = ev => { const a = ev.target.dataset.a; if (a === "ren") renameSong(sg); else if (a === "del") deleteSong(sg); else openLibSong(sg); };
+    ul.appendChild(li);
+  }
+}
+async function openLibSong(sg) {
+  const id = "lib-" + sg.id;
+  let song = savedSongs().find(x => x.id === id);
+  if (!song) {
+    try { banner("Downloading " + sg.name + "…"); const buf = await gh("GET", "contents/" + sg.file, null, true);
+      song = { id, name:sg.name, notes:parseMidi(buf) };
+      const list = savedSongs(); list.push(song); localStorage.setItem("pp.songs", JSON.stringify(list));
+    } catch (e) { banner("Could not open: " + e.message); return; }
+  }
+  fillSongSelect(id); loadSong(song); renderLib(); document.body.classList.remove("menu");
+}
+async function saveLibrary(msg) {
+  const r = await gh("PUT", "contents/library.json", { message:msg, content:b64utf8(JSON.stringify({ songs:LIB.songs }, null, 1) + "\n"), ...(LIB.sha ? { sha:LIB.sha } : {}) });
+  LIB.sha = r.content.sha;
+}
+async function renameSong(sg) {
+  const name = (window.prompt ? prompt("New name", sg.name) : null); if (!name || name === sg.name) return;
+  try { sg.name = name; await saveLibrary("Rename song: " + name);
+    const list = savedSongs(); const c = list.find(x => x.id === "lib-" + sg.id); if (c) { c.name = name; localStorage.setItem("pp.songs", JSON.stringify(list)); fillSongSelect(S.song.id); }
+    renderLib(); } catch (e) { banner("Rename failed: " + e.message); libRefresh(); }
+}
+async function deleteSong(sg) {
+  if (window.confirm && !confirm("Delete \"" + sg.name + "\" from the library?")) return;
+  try {
+    const f = await gh("GET", "contents/" + sg.file);
+    if (f) await gh("DELETE", "contents/" + sg.file, { message:"Delete song: " + sg.name, sha:f.sha });
+    LIB.songs = LIB.songs.filter(x => x.id !== sg.id); await saveLibrary("Library: remove " + sg.name);
+    localStorage.setItem("pp.songs", JSON.stringify(savedSongs().filter(x => x.id !== "lib-" + sg.id)));
+    if (S.song && S.song.id === "lib-" + sg.id) { fillSongSelect(BUILTIN.id); loadSong(BUILTIN); } else fillSongSelect(S.song.id);
+    renderLib(); banner("Deleted");
+  } catch (e) { banner("Delete failed: " + e.message); libRefresh(); }
+}
+function newId(name) { return (name || "song").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) + "-" + Date.now().toString(36); }
+async function addYouTube() {
+  const url = $("ytUrl").value.trim(), name = $("ytName").value.trim();
+  if (!/^https?:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//.test(url)) { banner("Paste a YouTube link first"); return; }
+  const id = newId(name || "youtube");
+  try {
+    await gh("PUT", "contents/requests/" + id + ".json", { message:"Request: " + (name || url), content:b64utf8(JSON.stringify({ id, url, name, requested:new Date().toISOString() }, null, 1) + "\n") });
+    $("ytUrl").value = ""; $("ytName").value = ""; banner("Sent! It converts when your PC is on."); libRefresh();
+  } catch (e) { banner("Could not send: " + e.message); }
+}
+async function cancelRequest(r) {
+  try { await gh("DELETE", "contents/" + r._path, { message:"Cancel request", sha:r._sha }); libRefresh(); } catch (e) { banner("Failed: " + e.message); }
+}
+async function retryRequest(r) {
+  try {
+    const { _path, _sha, ...body } = r; body.status = "pending"; body.retry = true; delete body.error;
+    await gh("PUT", "contents/" + _path, { message:"Retry request", content:b64utf8(JSON.stringify(body, null, 1) + "\n"), sha:_sha });
+    banner("Retrying when your PC is on"); libRefresh();
+  } catch (e) { banner("Failed: " + e.message); }
+}
+async function uploadMid(file) {
+  try {
+    const buf = await file.arrayBuffer(); parseMidi(buf);
+    const name = file.name.replace(/\.midi?$/i, ""), id = newId(name), path = "songs/" + id + ".mid";
+    await gh("PUT", "contents/" + path, { message:"Add song: " + name, content:b64bytes(buf) });
+    LIB.songs.push({ id, name, file:path, source:"upload", added:new Date().toISOString() });
+    await saveLibrary("Library: add " + name); renderLib(); banner("Uploaded " + name);
+  } catch (e) { banner("Upload failed: " + e.message); libRefresh(); }
+}
+$("libSave").onclick = () => {
+  const repo = $("libRepo").value.trim(), tok = $("libToken").value.trim();
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || !tok) { banner("Fill in the repo and the token"); return; }
+  localStorage.setItem("pp.lib.repo", repo); localStorage.setItem("pp.lib.token", tok); $("libToken").value = ""; renderLib(); libRefresh();
+};
+$("libLogout").onclick = ev => { ev.preventDefault(); localStorage.removeItem("pp.lib.token"); LIB.songs = []; LIB.requests = []; renderLib(); };
+$("ytAdd").onclick = addYouTube;
+$("libRefresh").onclick = libRefresh;
+$("libUpload").onclick = () => $("libFile").click();
+$("libFile").onchange = e => { const f = e.target.files[0]; if (f) uploadMid(f); e.target.value = ""; };
+renderLib(); libRefresh();
+setInterval(() => { if (LIB.token && LIB.requests.some(r => r.status !== "failed") && document.visibilityState === "visible") libRefresh(); }, 30000);
 
 // ---------- Wire up ----------
 $("delBtn").onclick = () => {
