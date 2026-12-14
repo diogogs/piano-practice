@@ -1,0 +1,16 @@
+{
+ "name": "Piano Practice",
+ "short_name": "Piano",
+ "start_url": ".",
+ "display": "fullscreen",
+ "orientation": "landscape",
+ "background_color": "#1d1f24",
+ "theme_color": "#1d1f24",
+ "icons": [
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}
