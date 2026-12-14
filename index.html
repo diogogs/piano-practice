@@ -267,11 +267,13 @@ function noteOff(m) { S.held.delete(m); }
 async function connectMidi(quiet) {
   if (!navigator.requestMIDIAccess) { if (!quiet) banner("This browser has no MIDI support. Use Chrome or Edge."); return; }
   try {
-    const access = await navigator.requestMIDIAccess({ sysex: false });
+    let access;
+    try { access = await navigator.requestMIDIAccess({ sysex: false }); }
+    catch (e1) { access = await navigator.requestMIDIAccess(); }
     const hook = () => {
       const names = [];
-      for (const inp of access.inputs.values()) { inp.onmidimessage = onMidi; names.push(inp.name); }
-      const msg = names.length ? "MIDI: " + names.join(", ") : "No MIDI keyboard found. Plug it in by USB."; $("status").textContent = $("status2").textContent = msg;
+      for (const inp of midiInputs(access)) { inp.onmidimessage = onMidi; names.push(inp.name); }
+      const msg = names.length ? "MIDI: " + names.join(", ") : "No MIDI keyboard found. Connect it by Bluetooth or USB."; $("status").textContent = $("status2").textContent = msg;
       $("midiBtn").classList.toggle("on", names.length > 0);
     };
     access.onstatechange = hook; hook(); if (!quiet) banner(names0(access));
@@ -685,7 +687,16 @@ $("addCpBtn").onclick = addCheckpoint;
 $("cpBackBtn").onclick = backToCheckpoint;
 $("menuBtn").onclick = () => document.body.classList.toggle("menu");
 $("scrim").onclick = () => document.body.classList.remove("menu");
-function names0(a) { const n = [...a.inputs.values()].map(i => i.name); return n.length ? "Connected: " + n.join(", ") : "No MIDI keyboard found. Check the cable."; }
+// Old iOS Web MIDI shims expose inputs as an array, a plain object or a Map: accept all.
+function midiInputs(a) {
+  const ins = a && a.inputs; if (!ins) return [];
+  if (Array.isArray(ins)) return ins;
+  if (typeof ins.forEach === "function") { const r = []; ins.forEach(v => r.push(v)); return r; }
+  if (typeof ins.values === "function") { try { return Array.from(ins.values()); } catch (_) {} }
+  if (typeof ins === "function") { try { return Array.from(ins()); } catch (_) {} }
+  return Object.keys(ins).map(k => ins[k]).filter(v => v && typeof v === "object");
+}
+function names0(a) { const n = midiInputs(a).map(i => i.name); return n.length ? "Connected: " + n.join(", ") : "No MIDI keyboard found. Check the cable."; }
 $("midiBtn").onclick = () => connectMidi(false);
 $("micBtn").onclick = toggleMic;
 document.querySelectorAll("button, select").forEach(b => b.addEventListener("keydown", e => { if (e.code === "Space" || e.key === "Enter") e.preventDefault(); }));
