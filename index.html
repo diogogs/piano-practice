@@ -593,11 +593,13 @@ function renderLib() {
 }
 async function openLibSong(sg) {
   const id = "lib-" + sg.id;
+  // Re-download when the file in the library changed (it gets an "updated" stamp).
+  const ver = (sg.updated || sg.added || "") + "/" + (sg.notes || "");
   let song = savedSongs().find(x => x.id === id);
-  if (!song) {
+  if (!song || song.ver !== ver) {
     try { banner("Downloading " + sg.name + "…"); const buf = await gh("GET", "contents/" + sg.file, null, true);
-      song = { id, name:sg.name, notes:parseMidi(buf) };
-      const list = savedSongs(); list.push(song); localStorage.setItem("pp.songs", JSON.stringify(list));
+      song = { id, name:sg.name, ver, notes:parseMidi(buf) };
+      const list = savedSongs().filter(x => x.id !== id); list.push(song); localStorage.setItem("pp.songs", JSON.stringify(list));
     } catch (e) { banner("Could not open: " + e.message); return; }
   }
   fillSongSelect(id); loadSong(song); renderLib(); document.body.classList.remove("menu");
