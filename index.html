@@ -89,7 +89,7 @@
   <span class="sep"></span>
   <button id="addCpBtn" title="Enter: add checkpoint here">⚑+<span class="lbl"> Checkpoint</span></button>
   <button id="cpBackBtn" title="Backspace: back to last checkpoint">↩⚑<span class="lbl"> Back to checkpoint</span></button>
-  <div id="status">No keyboard connected</div>
+  <div id="status">No piano connected</div>
   <button id="menuBtn" title="Settings">☰</button>
 </header>
 <div id="timeline"><div class="fill"></div><span class="time"></span></div>
@@ -125,9 +125,9 @@
       </select></div>
     <div class="row"><label>Speed <input type="range" id="speed" min="0.25" max="1.5" step="0.05" value="0.75"><span id="speedVal">75%</span></label></div>
     <h3>Input</h3>
-    <div class="row"><button id="midiBtn" title="Connect a USB MIDI keyboard">🎹 MIDI</button><button id="micBtn" title="Listen with the microphone (experimental)">🎤 Mic</button></div>
-    <div class="row"><label title="Sound for notes you tap here and for the hand you are not playing"><input type="checkbox" id="soundChk" checked> App sound</label></div>
-    <div class="row help" id="status2">No keyboard connected</div>
+    <div class="row"><button id="midiBtn" title="Connect a piano by Bluetooth or USB MIDI">🎹 MIDI</button><button id="micBtn" title="Listen with the microphone (experimental)">🎤 Mic</button></div>
+    <div class="row"><label title="Sound for notes you tap here and for the hand you are not playing"><input type="checkbox" id="soundChk" checked> App sound</label><label title="Stops the phone from dimming and locking while a song is playing"><input type="checkbox" id="awakeChk" checked> Keep screen on</label></div>
+    <div class="row help" id="status2">No piano connected</div>
     <h3>Checkpoints</h3>
     <ul class="cplist" id="cpList"></ul>
     <div class="desk">
@@ -159,32 +159,47 @@ const fmt = s => { s = Math.max(0, s); return Math.floor(s/60) + ":" + String(Ma
 const S = {
   song:null, notes:[], steps:[], stepIdx:0, pos:0, playing:false, wait:true, hand:"both", speed:0.75,
   loopA:null, loopB:null, loopOn:false, checkpoints:[], held:new Set(), recent:new Map(),
-  flash:new Map(), stepArrived:0, lo:36, hi:84, lastFrame:performance.now(), played:new Set(), octave:0
+  flash:new Map(), flashAt:0, stepArrived:0, lo:36, hi:84, lastFrame:performance.now(), played:new Set(), octave:0
 };
 const $ = id => document.getElementById(id);
 const cv = $("cv"), ctx = cv.getContext("2d");
 
 // ---------- Songs ----------
-function savedSongs() { try { return JSON.parse(localStorage.getItem("pp.songs") || "[]"); } catch { return []; } }
+function savedSongs() { try { const l = JSON.parse(localStorage.getItem("pp.songs") || "[]"); return Array.isArray(l) ? l.filter(s => s && s.id && Array.isArray(s.notes) && s.notes.length) : []; } catch (e) { return []; } }
+// localStorage can be full or blocked: never let that stop a song from opening.
+function store(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+function saveSongs(list, keepId) {
+  // On a full cache, drop library songs (oldest first; they can be downloaded again) until it fits.
+  for (;;) {
+    if (store("pp.songs", JSON.stringify(list))) return true;
+    const i = list.findIndex(x => String(x.id).startsWith("lib-") && x.id !== keepId);
+    if (i < 0) return false;
+    list.splice(i, 1);
+  }
+}
 function allSongs() { return [BUILTIN, ...savedSongs()]; }
-function fillSongSelect(selectId) {
+function fillSongSelect(selectId, extra) {
   const sel = $("songSelect"); sel.innerHTML = "";
-  for (const s of allSongs()) { const o = document.createElement("option"); o.value = s.id; o.textContent = s.name; sel.appendChild(o); }
+  const list = allSongs(); if (extra && !list.some(s => s.id === extra.id)) list.push(extra);
+  for (const s of list) { const o = document.createElement("option"); o.value = s.id; o.textContent = s.name; sel.appendChild(o); }
   sel.value = selectId;
 }
+function startPos() { return S.notes.length ? Math.max(0, S.notes[0].t - 2) : 0; }
 function loadSong(song) {
-  S.song = song;
-  S.notes = song.notes.map(([t,d,m,h]) => ({ t, d, m, h: h === 0 ? "R" : "L" })).sort((a,b) => a.t - b.t || a.m - b.m);
+  const notes = song.notes.map(([t,d,m,h]) => ({ t, d, m, h: h === 0 ? "R" : "L" })).sort((a,b) => a.t - b.t || a.m - b.m);
+  if (!notes.length) throw new Error("No notes in this song");
+  S.song = song; S.notes = notes;
   let lo = Math.min(...S.notes.map(n => n.m)), hi = Math.max(...S.notes.map(n => n.m));
   lo = Math.max(21, lo - (lo % 12) - 0); hi = Math.min(108, hi + (11 - hi % 12));
   if (hi - lo < 36) { lo = Math.max(21, lo - 12); }
   S.lo = lo; S.hi = hi;
-  try { S.checkpoints = JSON.parse(localStorage.getItem("pp.cp." + song.id) || "[]"); } catch { S.checkpoints = []; }
+  try { S.checkpoints = JSON.parse(localStorage.getItem("pp.cp." + song.id) || "[]"); } catch (e) { S.checkpoints = []; }
+  if (!Array.isArray(S.checkpoints)) S.checkpoints = [];
   S.loopA = S.loopB = null; S.loopOn = false;
-  localStorage.setItem("pp.last", song.id);
   buildSteps();
-  setPos(Math.max(0, S.notes[0].t - 2));
+  setPos(startPos());
   setPlaying(false);
+  store("pp.last", song.id);
   renderCheckpoints(); updateLoopUi(); if (layout) computeLayout();
 }
 function buildSteps() {
@@ -199,91 +214,168 @@ function buildSteps() {
 }
 
 // ---------- Position / playback ----------
-function setPos(p) {
-  const end = S.notes.length ? S.notes[S.notes.length-1].t + S.notes[S.notes.length-1].d + 1 : 0;
+function songEnd() { const l = S.notes[S.notes.length-1]; return l ? l.t + l.d : 0; }
+function setPos(p, keepPresses) {
+  const end = S.notes.length ? songEnd() + 1 : 0;
   S.pos = Math.min(Math.max(0, p), end);
   S.stepIdx = S.steps.findIndex(s => s.t >= S.pos - 0.001);
   if (S.stepIdx < 0) S.stepIdx = S.steps.length;
-  S.stepArrived = 0; S.played = new Set(S.notes.filter(n => n.t < S.pos).map(n => n));
+  S.stepArrived = 0; S.played = new Set(S.notes.filter(n => n.t < S.pos));
+  if (!keepPresses) S.recent.clear(); // presses made before a jump must not pass later steps
 }
 function setPlaying(p) {
+  p = !!p;
+  if (p && S.song && S.pos > songEnd()) setPos(S.loopOn && S.loopA != null ? S.loopA : startPos()); // Play at the end = play again
+  if (!p) S.recent.clear();
   S.playing = p; $("playBtn").innerHTML = p ? '❚❚<span class="lbl"> Pause</span>' : '▶<span class="lbl"> Play</span>';
-  if (p) audio();
+  keepAwake(p);
 }
 function jumpStep(delta) {
   let i = S.steps.findIndex(s => s.t >= S.pos - 0.001); if (i < 0) i = S.steps.length;
   i = Math.min(Math.max(0, i + delta), S.steps.length - 1);
   if (S.steps[i]) setPos(S.steps[i].t);
 }
+const EARLY_MS = 450; // a note pressed up to this long before it arrives still counts
 function tick(now) {
-  const dt = Math.min(0.1, (now - S.lastFrame) / 1000); S.lastFrame = now;
+  requestAnimationFrame(tick); // first, so one bad frame can never stop the loop
+  try { frame(now); } catch (e) { if (!tick.failed) { tick.failed = true; console.error(e); } }
+}
+function frame(now) {
+  const dt = Math.min(0.1, Math.max(0, (now - S.lastFrame) / 1000)); S.lastFrame = now;
   if (S.playing && S.song) {
     let next = S.pos + dt * S.speed;
-    const step = S.steps[S.stepIdx];
-    if (S.wait && step && next >= step.t) {
-      next = step.t;
-      if (!S.stepArrived) { S.stepArrived = now; }
-      if (stepSatisfied(step, now)) { S.stepIdx++; S.stepArrived = 0; S.recent.clear(); }
-    } else if (!S.wait) {
+    if (S.wait) {
+      let step = S.steps[S.stepIdx];
+      while (step && next >= step.t) {
+        if (!S.stepArrived) S.stepArrived = now;
+        if (!stepSatisfied(step)) { next = step.t; break; }
+        stepDone(step, now); S.stepArrived = 0; step = S.steps[++S.stepIdx];
+      }
+    } else {
       while (S.steps[S.stepIdx] && S.steps[S.stepIdx].t <= next) S.stepIdx++;
     }
     // play notes of the other hand (accompaniment) when they are passed
     if ($("soundChk").checked && S.hand !== "both" && !mic.on) {
       for (const n of S.notes) {
-        if (n.h !== S.hand && n.t > S.pos - 0.0001 && n.t <= next && !S.played.has(n)) { S.played.add(n); synthNote(n.m, Math.max(0.3, n.d / S.speed), 0.5); }
+        if (n.t > next) break;
+        if (n.h !== S.hand && n.t > S.pos - 0.0001 && !S.played.has(n)) { S.played.add(n); synthNote(n.m, Math.max(0.3, n.d / S.speed), 0.5); }
       }
     }
     S.pos = next;
     if (S.loopOn && S.loopA != null && S.loopB != null && S.pos >= S.loopB) { setPos(S.loopA); banner("Loop"); }
-    const last = S.notes[S.notes.length-1];
-    if (S.pos > last.t + last.d + 0.8) { setPlaying(false); banner("End of song 🎉"); }
+    else if (S.pos > songEnd() + 0.8) { setPlaying(false); banner("End of song 🎉"); }
   }
   draw(now); updateTimeline();
-  requestAnimationFrame(tick);
 }
-function stepSatisfied(step, now) {
-  // a required note counts if it is pressed after we got close to the step (or slightly before)
+function stepSatisfied(step) {
+  // A required note counts if it was pressed after the step arrived, slightly before, or is still held down.
+  // Presses are used up when their step passes, so a repeated note has to be played again.
   return step.notes.every(n => {
     const at = S.recent.get(n.m);
-    return at !== undefined && at >= S.stepArrived - 450;
+    return at !== undefined && (at >= S.stepArrived - EARLY_MS || S.held.has(n.m));
   });
 }
-
+function stepDone(step, now) {
+  for (const n of step.notes) S.recent.delete(n.m); // only this step's presses: notes played ahead stay valid
+}
 // ---------- Input handling ----------
+function wrongNote(m, now) {
+  if (S.flash.get(m) > now - 40) return; // the same press delivered twice
+  S.flash.set(m, now); S.flashAt = now;
+}
 function noteOn(m, source) {
   const now = performance.now();
-  S.held.add(m); S.recent.set(m, now);
+  if (source !== "mic") S.held.add(m); // the mic never sends a note-off
+  S.recent.set(m, now);
   if (source !== "midi" && source !== "mic" && $("soundChk").checked) synthNote(m, 0.8, 0.8);
-  const step = S.steps[S.stepIdx];
-  const near = step && step.t - S.pos < 1.0;
-  const ok = step && step.notes.some(n => n.m === m);
-  if (!ok && near && source !== "mic") S.flash.set(m, now);
-  if (step && S.wait && !S.stepArrived && near && ok) S.stepArrived = now; // early press counts
-  if (!S.playing && S.song && S.wait && ok && step.t - S.pos < 0.05) setPlaying(true); // start by playing the first notes
+  if (!S.song) return;
+  const has = (st, mm) => !!st && st.notes.some(n => n.m === mm);
+  if (S.wait) {
+    const step = S.steps[S.stepIdx], nx = S.steps[S.stepIdx + 1];
+    const near = !!step && step.t - S.pos < 1.0;
+    const ok = has(step, m);
+    const okNext = !!nx && nx.t - S.pos < 1.0 && has(nx, m); // played a little ahead: not a mistake
+    if (!ok && !okNext && near && source !== "mic") wrongNote(m, now);
+    // start by playing the first notes, from wherever the song is parked
+    if (!S.playing && ok && source !== "mic") { setPos(step.t, true); setPlaying(true); }
+  } else {
+    // no waiting: a press is right if it belongs to any step within about a quarter second of the cursor
+    const win = 0.25 * S.speed;
+    let i = S.stepIdx; while (i > 0 && S.steps[i-1].t >= S.pos - win) i--;
+    let ok = false, near = false;
+    for (; i < S.steps.length && S.steps[i].t <= S.pos + 1.0; i++) {
+      near = true;
+      if (S.steps[i].t <= S.pos + win && has(S.steps[i], m)) { ok = true; break; }
+    }
+    if (!ok && near && source !== "mic") wrongNote(m, now);
+  }
 }
 function noteOff(m) { S.held.delete(m); }
 
 // Web MIDI
+let midiAccess = null, midiCount = -1, midiBusy = false;
+function setMidiStatus(msg, n) {
+  $("status").textContent = $("status2").textContent = msg;
+  $("midiBtn").classList.toggle("on", n > 0);
+}
+function hookMidi() {
+  if (!midiAccess) return;
+  const names = [];
+  for (const inp of midiInputs(midiAccess)) {
+    if (!inp || inp.state === "disconnected") continue;
+    // hook each input once (some shims add a listener on every assignment)
+    if (inp.__ppHooked !== onMidi || inp.onmidimessage !== onMidi) { try { inp.onmidimessage = onMidi; inp.__ppHooked = onMidi; } catch (e) {} }
+    names.push(inp.name || "MIDI keyboard");
+  }
+  if (names.length < midiCount) S.held.clear(); // a piano went away: no stuck keys
+  if (midiCount >= 0 && names.length !== midiCount) banner(names.length > midiCount ? "Piano connected: " + names.join(", ") : "Piano disconnected");
+  midiCount = names.length;
+  setMidiStatus(names.length ? "MIDI: " + names.join(", ") : "No piano found. Turn it on and connect it by Bluetooth (or USB).", names.length);
+}
 async function connectMidi(quiet) {
-  if (!navigator.requestMIDIAccess) { if (!quiet) banner("This browser has no MIDI support. Use Chrome or Edge."); return; }
+  if (!navigator.requestMIDIAccess) { if (!quiet) banner("This browser has no MIDI support. On iPhone open this page in the Web MIDI Browser app; on a computer use Chrome or Edge.", 6000); return; }
+  if (midiBusy) return;
+  midiBusy = true;
   try {
-    let access;
-    try { access = await navigator.requestMIDIAccess({ sysex: false }); }
-    catch (e1) { access = await navigator.requestMIDIAccess(); }
-    const hook = () => {
-      const names = [];
-      for (const inp of midiInputs(access)) { inp.onmidimessage = onMidi; names.push(inp.name); }
-      const msg = names.length ? "MIDI: " + names.join(", ") : "No MIDI keyboard found. Connect it by Bluetooth or USB."; $("status").textContent = $("status2").textContent = msg;
-      $("midiBtn").classList.toggle("on", names.length > 0);
-    };
-    access.onstatechange = hook; hook(); if (!quiet) banner(names0(access));
-  } catch (e) { if (!quiet) banner("MIDI connection refused: " + (e && (e.name + " " + (e.message||"")) || e) + " (" + navigator.userAgent.slice(0,80) + ")"); console.error(e); }
+    if (!midiAccess) {
+      let access;
+      try { access = await navigator.requestMIDIAccess({ sysex: false }); }
+      catch (e1) { access = await navigator.requestMIDIAccess(); }
+      midiAccess = access; midiCount = -1;
+      try { access.onstatechange = hookMidi; } catch (e) {}
+    }
+    hookMidi(); if (!quiet) banner(names0(midiAccess), 4000);
+  } catch (e) { if (!quiet) banner("MIDI connection refused: " + (e && (e.name + " " + (e.message||"")) || e) + " (" + navigator.userAgent.slice(0,80) + ")", 8000); console.warn(e); }
+  midiBusy = false;
 }
+// Bluetooth drops and comes back, and many shims never fire onstatechange: look again regularly.
+setInterval(hookMidi, 2000);
+function onVisible() {
+  if (document.visibilityState && document.visibilityState !== "visible") { S.held.clear(); return; }
+  if (midiAccess) hookMidi(); else connectMidi(true);
+  resumeAudio(); if (S.playing) keepAwake(true);
+}
+document.addEventListener("visibilitychange", onVisible); window.addEventListener("pageshow", onVisible);
 function onMidi(e) {
-  const [st, m, v] = e.data; const cmd = st & 0xf0;
-  if (cmd === 0x90 && v > 0) noteOn(m, "midi"); else if (cmd === 0x80 || (cmd === 0x90 && v === 0)) noteOff(m);
+  // One event can carry several messages (a whole Bluetooth packet), with running status.
+  const d = e && e.data; if (!d || !d.length) return;
+  let i = 0, st = 0;
+  while (i < d.length) {
+    const b = d[i];
+    if (b >= 0xf8) { i++; continue; } // real-time (clock, active sensing)
+    if (b === 0xf0) { while (i < d.length && d[i] !== 0xf7) i++; i++; st = 0; continue; } // sysex
+    if (b >= 0xf0) { i += b === 0xf2 ? 3 : (b === 0xf1 || b === 0xf3) ? 2 : 1; st = 0; continue; }
+    if (b & 0x80) { st = b; i++; } else if (!st) { i++; continue; }
+    const cmd = st & 0xf0, len = (cmd === 0xc0 || cmd === 0xd0) ? 1 : 2;
+    while (i < d.length && d[i] >= 0xf8) i++;
+    const a = d[i]; if (a === undefined) break; if (a & 0x80) continue;
+    let v = 0;
+    if (len === 2) { let j = i + 1; while (j < d.length && d[j] >= 0xf8) j++; v = d[j]; if (v === undefined) break; if (v & 0x80) { i = j; continue; } i = j + 1; } else i++;
+    if (cmd === 0x90 && v > 0) noteOn(a, "midi");
+    else if (cmd === 0x80 || cmd === 0x90) noteOff(a);
+    else if (cmd === 0xb0 && (a === 123 || a === 120)) S.held.clear(); // all notes / all sound off
+  }
 }
-
 // Computer keyboard
 const KEYMAP = { z:0,s:1,x:2,d:3,c:4,v:5,g:6,b:7,h:8,n:9,j:10,m:11, q:12,"2":13,w:14,"3":15,e:16,r:17,"5":18,t:19,"6":20,y:21,"7":22,u:23,i:24 };
 document.addEventListener("keydown", e => {
@@ -296,7 +388,7 @@ document.addEventListener("keydown", e => {
   if (e.key === "ArrowDown") { e.preventDefault(); setSpeed(S.speed - 0.05); return; }
   if (e.key === "Enter") { e.preventDefault(); addCheckpoint(); return; }
   if (e.key === "Backspace") { e.preventDefault(); backToCheckpoint(); return; }
-  if (e.key === "Home") { e.preventDefault(); setPos(S.notes[0].t - 2); return; }
+  if (e.key === "Home") { e.preventDefault(); setPos(startPos()); return; }
   if (e.key === "[") { S.octave = Math.max(-3, S.octave - 1); banner("Typing keys start at C" + (3 + S.octave)); return; }
   if (e.key === "]") { S.octave = Math.min(3, S.octave + 1); banner("Typing keys start at C" + (3 + S.octave)); return; }
   if (e.altKey && /^Digit[1-9]$/.test(e.code)) { e.preventDefault(); const cp = S.checkpoints[+e.code.slice(5) - 1]; if (cp) gotoCp(cp); return; }
@@ -317,20 +409,21 @@ window.addEventListener("pointerup", releasePointer); window.addEventListener("p
 // ---------- Microphone (experimental) ----------
 const mic = { on:false, analyser:null, buf:null, prev:new Map() };
 async function toggleMic() {
-  if (mic.on) { mic.stream.getTracks().forEach(t => t.stop()); mic.on = false; $("micBtn").classList.remove("on"); return; }
+  if (mic.on) { mic.stream.getTracks().forEach(t => t.stop()); mic.on = false; clearInterval(mic.timer); mic.timer = 0; $("micBtn").classList.remove("on"); return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { banner("The microphone is not available in this browser (it needs https and a newer browser).", 5000); return; }
   try {
-    const ac = audio();
+    const ac = audio(); if (!ac) throw new Error("no audio support");
     mic.stream = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:false, noiseSuppression:false, autoGainControl:false } });
     const src = ac.createMediaStreamSource(mic.stream);
     mic.analyser = ac.createAnalyser(); mic.analyser.fftSize = 16384; mic.analyser.smoothingTimeConstant = 0;
     src.connect(mic.analyser); mic.buf = new Float32Array(mic.analyser.frequencyBinCount);
     mic.on = true; $("micBtn").classList.add("on");
-    banner("Microphone on (experimental). App sound is muted while listening.");
-    setInterval(micTick, 40);
-  } catch (e) { banner("Microphone permission was refused"); }
+    banner("Microphone on (experimental). App sound is muted while listening.", 4000);
+    clearInterval(mic.timer); mic.timer = setInterval(micTick, 40);
+  } catch (e) { banner(e && (e.name === "NotAllowedError" || e.name === "SecurityError") ? "Microphone permission was refused" : "Microphone error: " + (e && e.message || e), 5000); }
 }
 function micTick() {
-  if (!mic.on) return;
+  if (!mic.on || !audioCtx) return;
   const step = S.steps[S.stepIdx]; if (!step) return;
   mic.analyser.getFloatFrequencyData(mic.buf);
   const binHz = audioCtx.sampleRate / mic.analyser.fftSize;
@@ -346,11 +439,70 @@ function micTick() {
 }
 
 // ---------- Sound ----------
-let audioCtx = null;
-function audio() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === "suspended") audioCtx.resume(); return audioCtx; }
+let audioCtx = null, silentEl = null;
+// iOS only starts (and restarts) sound from a touch. audio() just creates the context;
+// unlockAudio() runs on every user gesture and resumes it when it is suspended or "interrupted".
+function audio() {
+  if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; try { audioCtx = new AC(); } catch (e) { return null; } }
+  return audioCtx;
+}
+const audioRunning = () => !!audioCtx && audioCtx.state === "running";
+function resumeAudio() { if (audioCtx && audioCtx.state !== "running" && audioCtx.state !== "closed") { try { const p = audioCtx.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {} } }
+function silentWav() { // a quarter second of silence
+  const n = 2000, b = new Uint8Array(44 + n), v = new DataView(b.buffer), w = (o, s) => { for (let i = 0; i < s.length; i++) b[o + i] = s.charCodeAt(i); };
+  w(0, "RIFF"); v.setUint32(4, 36 + n, true); w(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, "data"); v.setUint32(40, n, true); b.fill(128, 44);
+  let s = ""; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return "data:audio/wav;base64," + btoa(s);
+}
+function unlockAudio() {
+  const ac = audio();
+  if (ac && ac.state !== "running") {
+    resumeAudio();
+    try { const s = ac.createBufferSource(); s.buffer = ac.createBuffer(1, 1, 22050); s.connect(ac.destination); s.start(0); } catch (e) {}
+  }
+  // A looping silent <audio> makes iOS treat the page as media playback, so the ring/silent switch does not mute the app.
+  try {
+    const want = $("soundChk").checked && /iP(hone|ad|od)|Macintosh.*Mobile/.test(navigator.userAgent);
+    if (want && !silentEl) { silentEl = document.createElement("audio"); silentEl.loop = true; silentEl.setAttribute("playsinline", ""); silentEl.src = silentWav(); }
+    if (silentEl) { if (want && silentEl.paused) { const p = silentEl.play(); if (p && p.catch) p.catch(() => {}); } else if (!want && !silentEl.paused) silentEl.pause(); }
+  } catch (e) {}
+  if (S.playing) keepAwake(true);
+}
+["pointerdown", "touchend", "mousedown", "keydown"].forEach(ev => document.addEventListener(ev, unlockAudio, true));
+
+// ---------- Keep the screen on while playing ----------
+// Screen Wake Lock where the browser has it; otherwise a tiny looping inline video (the NoSleep trick), best effort.
+const awake = { lock:null, video:null, timer:0, want:false };
+function keepAwake(on) {
+  awake.want = on = on && (!$("awakeChk") || $("awakeChk").checked);
+  try {
+    if (navigator.wakeLock && navigator.wakeLock.request) {
+      if (on && !awake.lock && document.visibilityState === "visible") {
+        awake.lock = true;
+        navigator.wakeLock.request("screen").then(l => { awake.lock = l; l.addEventListener && l.addEventListener("release", () => { if (awake.lock === l) awake.lock = null; }); if (!awake.want) releaseLock(); }, () => { awake.lock = null; });
+      } else if (!on) releaseLock();
+      return;
+    }
+    if (on && !awake.video) {
+      const c = document.createElement("canvas"); c.width = c.height = 2;
+      if (!c.captureStream) return;
+      const g = c.getContext("2d"), stream = c.captureStream(2);
+      try { const ac = audio(); if (ac && ac.createMediaStreamDestination) { const tr = ac.createMediaStreamDestination().stream.getAudioTracks()[0]; if (tr) stream.addTrack(tr); } } catch (e) {} // iOS only holds the screen for video with an audio track
+      const v = document.createElement("video"); v.setAttribute("playsinline", ""); v.setAttribute("webkit-playsinline", ""); v.loop = true;
+      v.style.cssText = "position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none";
+      v.srcObject = stream; document.body.appendChild(v); awake.video = v; awake.g = g;
+    }
+    if (awake.video) {
+      clearInterval(awake.timer); awake.timer = 0;
+      if (on) { let k = 0; awake.timer = setInterval(() => { awake.g.fillStyle = (k ^= 1) ? "#000" : "#111"; awake.g.fillRect(0, 0, 2, 2); }, 500); const p = awake.video.play(); if (p && p.catch) p.catch(() => {}); }
+      else awake.video.pause();
+    }
+  } catch (e) {}
+}
+function releaseLock() { const l = awake.lock; awake.lock = null; try { if (l && l.release) { const p = l.release(); if (p && p.catch) p.catch(() => {}); } } catch (e) {} }
 function synthNote(m, dur, vel) {
-  if (mic.on) return;
-  const ac = audio(), t = ac.currentTime, f = 440 * Math.pow(2, (m - 69) / 12);
+  if (mic.on || !audioRunning()) return; // never queue notes on a stopped clock: they would burst out later
+  const ac = audioCtx, t = ac.currentTime, f = 440 * Math.pow(2, (m - 69) / 12);
   const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.22 * vel, t + 0.005); g.gain.exponentialRampToValueAtTime(0.001, t + Math.min(3, dur + 1));
   const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = Math.min(8000, f * 6);
   for (const [mult, type, amp] of [[1,"triangle",1],[2,"sine",0.35],[3,"sine",0.12]]) {
@@ -452,7 +604,7 @@ $("timeline").addEventListener("pointerdown", e => {
 });
 
 // ---------- Checkpoints & loop ----------
-function saveCps() { localStorage.setItem("pp.cp." + S.song.id, JSON.stringify(S.checkpoints)); }
+function saveCps() { store("pp.cp." + S.song.id, JSON.stringify(S.checkpoints)); }
 function addCheckpoint() {
   const t = Math.round(S.pos * 100) / 100;
   if (S.checkpoints.some(c => Math.abs(c.t - t) < 0.3)) return;
@@ -461,7 +613,7 @@ function addCheckpoint() {
 function gotoCp(c) { setPos(c.t); banner("Checkpoint " + fmt(c.t)); document.body.classList.remove("menu"); }
 function backToCheckpoint() {
   const before = S.checkpoints.filter(c => c.t < S.pos - 0.3);
-  if (before.length) gotoCp(before[before.length-1]); else setPos(S.notes[0].t - 2);
+  if (before.length) gotoCp(before[before.length-1]); else setPos(startPos());
 }
 function renderCheckpoints() {
   const ul = $("cpList"); ul.innerHTML = "";
@@ -486,7 +638,7 @@ function setLoopPoint(which) {
   updateLoopUi();
 }
 function setSpeed(v) { S.speed = Math.min(1.5, Math.max(0.25, Math.round(v * 20) / 20)); $("speed").value = S.speed; $("speedVal").textContent = Math.round(S.speed * 100) + "%"; }
-let bannerT; function banner(msg) { const b = $("banner"); b.textContent = msg; b.classList.add("show"); clearTimeout(bannerT); bannerT = setTimeout(() => b.classList.remove("show"), 1600); }
+let bannerT; function banner(msg, ms) { const b = $("banner"); b.textContent = msg; b.classList.add("show"); clearTimeout(bannerT); bannerT = setTimeout(() => b.classList.remove("show"), ms || 1600); }
 
 // ---------- MIDI file loading ----------
 function parseMidi(buf) {
@@ -526,18 +678,20 @@ $("fileInput").onchange = async e => {
   try {
     const notes = parseMidi(await f.arrayBuffer());
     const song = { id:"song-" + Date.now(), name:f.name.replace(/\.midi?$/i, ""), notes };
-    const list = savedSongs(); list.push(song); localStorage.setItem("pp.songs", JSON.stringify(list));
-    fillSongSelect(song.id); loadSong(song); banner("Loaded " + song.name + " (" + notes.length + " notes)");
+    loadSong(song); // open it first; keeping it for next time comes second
+    const list = savedSongs(); list.push(song); const kept = saveSongs(list, song.id);
+    fillSongSelect(song.id, song); banner("Loaded " + song.name + " (" + notes.length + " notes)" + (kept ? "" : ". Storage is full, so it will not be remembered."), kept ? 0 : 6000);
   } catch (err) { banner("Could not read that file: " + err.message); }
   e.target.value = "";
 };
 
 // ---------- GitHub song library ----------
 const LIB = {
-  get repo() { return localStorage.getItem("pp.lib.repo") || ""; },
-  get token() { return localStorage.getItem("pp.lib.token") || ""; },
+  get repo() { try { return localStorage.getItem("pp.lib.repo") || ""; } catch (e) { return ""; } },
+  get token() { try { return localStorage.getItem("pp.lib.token") || ""; } catch (e) { return ""; } },
   songs: [], requests: [], sha: null,
 };
+function ghPath(p) { return String(p).split("/").map(encodeURIComponent).join("/"); }
 function b64utf8(str) { return btoa(unescape(encodeURIComponent(str))); }
 function b64bytes(buf) { let s = ""; const b = new Uint8Array(buf); for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); }
 async function gh(method, path, body, raw) {
@@ -597,12 +751,14 @@ async function openLibSong(sg) {
   const ver = (sg.updated || sg.added || "") + "/" + (sg.notes || "");
   let song = savedSongs().find(x => x.id === id);
   if (!song || song.ver !== ver) {
-    try { banner("Downloading " + sg.name + "…"); const buf = await gh("GET", "contents/" + sg.file, null, true);
+    try { banner("Downloading " + sg.name + "…", 8000); const buf = await gh("GET", "contents/" + ghPath(sg.file), null, true);
+      if (!buf) throw new Error("the file is missing from the library");
       song = { id, name:sg.name, ver, notes:parseMidi(buf) };
-      const list = savedSongs().filter(x => x.id !== id); list.push(song); localStorage.setItem("pp.songs", JSON.stringify(list));
-    } catch (e) { banner("Could not open: " + e.message); return; }
+    } catch (e) { banner("Could not open: " + e.message, 5000); return; }
+    const list = savedSongs().filter(x => x.id !== id); list.push(song); saveSongs(list, id); // cache is optional
   }
-  fillSongSelect(id); loadSong(song); renderLib(); document.body.classList.remove("menu");
+  try { loadSong(song); } catch (e) { banner("Could not open: " + e.message, 5000); return; }
+  fillSongSelect(id, song); renderLib(); document.body.classList.remove("menu"); banner(song.name);
 }
 async function saveLibrary(msg) {
   const r = await gh("PUT", "contents/library.json", { message:msg, content:b64utf8(JSON.stringify({ songs:LIB.songs }, null, 1) + "\n"), ...(LIB.sha ? { sha:LIB.sha } : {}) });
@@ -611,17 +767,17 @@ async function saveLibrary(msg) {
 async function renameSong(sg) {
   const name = (window.prompt ? prompt("New name", sg.name) : null); if (!name || name === sg.name) return;
   try { sg.name = name; await saveLibrary("Rename song: " + name);
-    const list = savedSongs(); const c = list.find(x => x.id === "lib-" + sg.id); if (c) { c.name = name; localStorage.setItem("pp.songs", JSON.stringify(list)); fillSongSelect(S.song.id); }
+    const list = savedSongs(); const c = list.find(x => x.id === "lib-" + sg.id); if (c) { c.name = name; saveSongs(list); if (S.song.id === c.id) S.song.name = name; fillSongSelect(S.song.id, S.song); }
     renderLib(); } catch (e) { banner("Rename failed: " + e.message); libRefresh(); }
 }
 async function deleteSong(sg) {
   if (window.confirm && !confirm("Delete \"" + sg.name + "\" from the library?")) return;
   try {
-    const f = await gh("GET", "contents/" + sg.file);
-    if (f) await gh("DELETE", "contents/" + sg.file, { message:"Delete song: " + sg.name, sha:f.sha });
+    const f = await gh("GET", "contents/" + ghPath(sg.file));
+    if (f) await gh("DELETE", "contents/" + ghPath(sg.file), { message:"Delete song: " + sg.name, sha:f.sha });
     LIB.songs = LIB.songs.filter(x => x.id !== sg.id); await saveLibrary("Library: remove " + sg.name);
-    localStorage.setItem("pp.songs", JSON.stringify(savedSongs().filter(x => x.id !== "lib-" + sg.id)));
-    if (S.song && S.song.id === "lib-" + sg.id) { fillSongSelect(BUILTIN.id); loadSong(BUILTIN); } else fillSongSelect(S.song.id);
+    saveSongs(savedSongs().filter(x => x.id !== "lib-" + sg.id));
+    if (S.song && S.song.id === "lib-" + sg.id) { fillSongSelect(BUILTIN.id); loadSong(BUILTIN); } else fillSongSelect(S.song.id, S.song);
     renderLib(); banner("Deleted");
   } catch (e) { banner("Delete failed: " + e.message); libRefresh(); }
 }
@@ -657,9 +813,10 @@ async function uploadMid(file) {
 $("libSave").onclick = () => {
   const repo = $("libRepo").value.trim(), tok = $("libToken").value.trim();
   if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || !tok) { banner("Fill in the repo and the token"); return; }
-  localStorage.setItem("pp.lib.repo", repo); localStorage.setItem("pp.lib.token", tok); $("libToken").value = ""; renderLib(); libRefresh();
+  if (!store("pp.lib.repo", repo) || !store("pp.lib.token", tok)) { banner("Could not save: this browser's storage is full or blocked", 5000); return; }
+  $("libToken").value = ""; renderLib(); libRefresh();
 };
-$("libLogout").onclick = ev => { ev.preventDefault(); localStorage.removeItem("pp.lib.token"); LIB.songs = []; LIB.requests = []; renderLib(); };
+$("libLogout").onclick = ev => { ev.preventDefault(); try { localStorage.removeItem("pp.lib.token"); } catch (e) {} LIB.songs = []; LIB.requests = []; renderLib(); };
 $("ytAdd").onclick = addYouTube;
 $("libRefresh").onclick = libRefresh;
 $("libUpload").onclick = () => $("libFile").click();
@@ -670,11 +827,11 @@ setInterval(() => { if (LIB.token && LIB.requests.some(r => r.status !== "failed
 // ---------- Wire up ----------
 $("delBtn").onclick = () => {
   if (!S.song || S.song.id === BUILTIN.id) { banner("The demo song can't be removed"); return; }
-  localStorage.setItem("pp.songs", JSON.stringify(savedSongs().filter(x => x.id !== S.song.id)));
-  localStorage.removeItem("pp.cp." + S.song.id);
+  saveSongs(savedSongs().filter(x => x.id !== S.song.id));
+  try { localStorage.removeItem("pp.cp." + S.song.id); } catch (e) {}
   fillSongSelect(BUILTIN.id); loadSong(BUILTIN); banner("Song removed");
 };
-$("songSelect").onchange = e => loadSong(allSongs().find(s => s.id === e.target.value));
+$("songSelect").onchange = e => { const s = allSongs().find(s => s.id === e.target.value); if (!s) return; try { loadSong(s); } catch (err) { banner("Could not open: " + err.message, 5000); fillSongSelect(S.song.id, S.song); } };
 $("playBtn").onclick = () => setPlaying(!S.playing);
 $("backBtn").onclick = () => setPos(S.pos - 2);
 $("fwdBtn").onclick = () => setPos(S.pos + 2);
@@ -698,18 +855,21 @@ function midiInputs(a) {
   if (typeof ins === "function") { try { return Array.from(ins()); } catch (_) {} }
   return Object.keys(ins).map(k => ins[k]).filter(v => v && typeof v === "object");
 }
-function names0(a) { const n = midiInputs(a).map(i => i.name); return n.length ? "Connected: " + n.join(", ") : "No MIDI keyboard found. Check the cable."; }
+function names0(a) { const n = midiInputs(a).filter(i => i && i.state !== "disconnected").map(i => i.name || "MIDI keyboard"); return n.length ? "Connected: " + n.join(", ") : "No piano found. Turn it on and connect it by Bluetooth (or USB), then tap again."; }
 $("midiBtn").onclick = () => connectMidi(false);
 $("micBtn").onclick = toggleMic;
 document.querySelectorAll("button, select").forEach(b => b.addEventListener("keydown", e => { if (e.code === "Space" || e.key === "Enter") e.preventDefault(); }));
 window.addEventListener("resize", () => setTimeout(computeLayout, 50)); window.addEventListener("orientationchange", () => setTimeout(computeLayout, 300));
 
-const lastId = localStorage.getItem("pp.last");
-const startSong = allSongs().find(s => s.id === lastId) || BUILTIN;
-fillSongSelect(startSong.id); loadSong(startSong); setSpeed(0.75);
+let lastId = null; try { lastId = localStorage.getItem("pp.last"); } catch (e) {}
+let startSong = allSongs().find(s => s.id === lastId) || BUILTIN;
+try { loadSong(startSong); } catch (e) { startSong = BUILTIN; loadSong(BUILTIN); } // a damaged saved song must not block the app
+fillSongSelect(startSong.id); setSpeed(0.75);
+$("awakeChk").onchange = () => keepAwake(S.playing);
+$("soundChk").onchange = unlockAudio;
 computeLayout(); connectMidi(true);
 requestAnimationFrame(tick);
-window.__pp = { S, noteOn, noteOff, setPos, parseMidi }; // for testing
+window.__pp = { S, noteOn, noteOff, setPos, setPlaying, parseMidi, onMidi }; // for testing
 </script>
 </body>
 </html>
