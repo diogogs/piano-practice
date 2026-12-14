@@ -267,7 +267,7 @@ function noteOff(m) { S.held.delete(m); }
 async function connectMidi(quiet) {
   if (!navigator.requestMIDIAccess) { if (!quiet) banner("This browser has no MIDI support. Use Chrome or Edge."); return; }
   try {
-    const access = await navigator.requestMIDIAccess();
+    const access = await navigator.requestMIDIAccess({ sysex: false });
     const hook = () => {
       const names = [];
       for (const inp of access.inputs.values()) { inp.onmidimessage = onMidi; names.push(inp.name); }
