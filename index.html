@@ -6,21 +6,25 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#14161c">
 <title>Piano Practice</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <style>
-  :root { --bg:#1d1f24; --panel:#272a31; --text:#e8e8ea; --muted:#9a9ca3; --right:#7ccf3a; --left:#5aa2e6; --bad:#e5534b; --accent:#f0b429; }
+  :root { --bg:#14161c; --panel:#20232b; --text:#ececf0; --muted:#b4b7c0; --right:#8fdc4a; --left:#4da6ff; --bad:#ff6b5e; --accent:#ffd166; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin:0; height:100%; background:var(--bg); color:var(--text); font:14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overscroll-behavior:none; touch-action:manipulation; -webkit-user-select:none; user-select:none; }
   body { display:flex; flex-direction:column; padding-left:env(safe-area-inset-left); padding-right:env(safe-area-inset-right); }
   header { display:flex; gap:6px; align-items:center; padding:6px 10px; background:var(--panel); border-bottom:1px solid #000; overflow-x:auto; }
-  header .sep { width:1px; align-self:stretch; background:#3a3d45; margin:0 4px; flex:none; }
-  button, select { background:#363a43; color:var(--text); border:1px solid #4a4e58; border-radius:8px; padding:6px 10px; font:inherit; cursor:pointer; min-height:36px; flex:none; }
-  button:hover { background:#41454f; }
-  button.on { background:var(--accent); color:#111; border-color:var(--accent); }
+  header .sep { width:1px; align-self:stretch; background:#30343d; margin:0 4px; flex:none; }
+  button, select { background:#2b2f38; color:var(--text); border:1px solid #3d424d; border-radius:8px; padding:6px 10px; font:inherit; cursor:pointer; min-height:36px; flex:none; }
+  button:hover { background:#353a45; }
+  button { transition:transform .08s, background .15s; }
+  button:active { transform:scale(.95); background:#3a3f4a; }
+  button.on { background:#3b3320; color:var(--accent); border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
   button:disabled { opacity:.45; cursor:default; }
-  #playBtn { min-width:92px; font-weight:600; }
+  #playBtn { min-width:92px; font-weight:700; background:var(--accent); border-color:var(--accent); color:#16130a; }
+  #playBtn:active { background:#ffdf8f; }
   .spd { display:flex; align-items:center; gap:2px; flex:none; }
   .spd button { min-width:40px; padding:6px 4px; font-size:20px; line-height:1; }
   #speedHdr { min-width:44px; text-align:center; font-weight:600; font-variant-numeric:tabular-nums; }
@@ -35,29 +39,29 @@
   #menuBtn { display:none; margin-left:auto; }
   label { color:var(--muted); display:flex; align-items:center; gap:6px; }
   #status { margin-left:auto; color:var(--muted); font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
-  #timeline { position:relative; height:22px; background:#15171b; cursor:pointer; border-bottom:1px solid #000; flex:none; touch-action:none; }
-  #timeline .fill { position:absolute; top:0; bottom:0; left:0; background:#3a3d45; }
-  #timeline .loop { position:absolute; top:0; bottom:0; background:rgba(240,180,41,.25); border-left:2px solid var(--accent); border-right:2px solid var(--accent); }
-  #timeline .cp { position:absolute; top:0; bottom:0; width:2px; background:#fff; }
-  #timeline .cp span { position:absolute; top:3px; left:4px; font-size:11px; color:#fff; white-space:nowrap; }
-  #timeline .time { position:absolute; right:8px; top:3px; font-size:12px; color:var(--muted); }
+  #timeline { position:relative; height:22px; background:#0f1116; cursor:pointer; border-bottom:1px solid #000; flex:none; touch-action:none; }
+  #timeline .fill { position:absolute; top:0; bottom:0; left:0; background:linear-gradient(90deg,#2f7fd6,#5fae2c); opacity:.6; border-right:2px solid #fff; }
+  #timeline .loop { position:absolute; top:0; bottom:0; background:rgba(255,209,102,.22); border-left:2px solid var(--accent); border-right:2px solid var(--accent); }
+  #timeline .cp { position:absolute; top:0; bottom:0; width:2px; background:var(--accent); }
+  #timeline .cp span { position:absolute; top:3px; left:4px; font-size:12px; font-weight:700; color:var(--accent); white-space:nowrap; }
+  #timeline .time { position:absolute; right:8px; top:3px; font-size:12px; color:#fff; font-variant-numeric:tabular-nums; text-shadow:0 0 3px #000; }
   main { flex:1; display:flex; min-height:0; }
   #stage { flex:1; position:relative; min-width:0; }
   canvas { display:block; width:100%; height:100%; touch-action:none; }
   aside { width:240px; background:var(--panel); padding:10px 12px; overflow:auto; border-left:1px solid #000; flex:none; }
-  aside h3 { margin:12px 0 8px; font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; }
-  aside h3:first-child { margin-top:2px; }
+  aside h3 { margin:14px 0 8px; padding-top:10px; border-top:1px solid #30343d; font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; }
+  aside h3:first-of-type { margin-top:2px; border-top:0; padding-top:0; }
   aside .row { display:flex; gap:6px; align-items:center; margin-bottom:8px; flex-wrap:wrap; }
   aside .row > select { flex:1; min-width:0; }
   .cplist { list-style:none; padding:0; margin:0; }
   .cplist li { display:flex; align-items:center; gap:6px; padding:8px 6px; border-radius:6px; cursor:pointer; }
-  .cplist li:hover { background:#363a43; }
+  .cplist li:hover { background:#2b2f38; }
   .cplist li .k { color:var(--accent); font-weight:600; width:14px; }
   .cplist li .t { color:var(--muted); font-size:12px; margin-left:auto; }
   .cplist li .x { color:var(--muted); padding:0 6px; font-size:16px; }
   .cplist li .x:hover { color:var(--bad); }
   .help { font-size:12px; color:var(--muted); }
-  .help kbd { background:#363a43; border:1px solid #4a4e58; border-radius:4px; padding:0 4px; font-size:11px; color:var(--text); }
+  .help kbd { background:#2b2f38; border:1px solid #3d424d; border-radius:4px; padding:0 4px; font-size:11px; color:var(--text); }
   .help div { margin:3px 0; }
   #banner { position:absolute; left:50%; top:20px; transform:translateX(-50%); background:rgba(0,0,0,.75); padding:8px 14px; border-radius:8px; font-size:18px; pointer-events:none; opacity:0; transition:opacity .3s; text-align:center; max-width:90%; z-index:4; }
   #banner.show { opacity:1; }
@@ -65,7 +69,7 @@
   #scrim { display:none; }
   input[type=range] { width:110px; }
   input[type=file] { display:none; }
-  .txt { flex:1; min-width:0; background:#1d1f24; color:var(--text); border:1px solid #4a4e58; border-radius:8px; padding:8px 10px; font:inherit; font-size:16px; -webkit-user-select:text; user-select:text; }
+  .txt { flex:1; min-width:0; background:var(--bg); color:var(--text); border:1px solid #3d424d; border-radius:8px; padding:8px 10px; font:inherit; font-size:16px; -webkit-user-select:text; user-select:text; }
   .cplist li .n { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .cplist li .st { font-size:12px; color:var(--muted); }
   .cplist li .st.bad { color:var(--bad); }
@@ -139,7 +143,7 @@
     <h3>Input</h3>
     <div class="row"><button id="midiBtn" title="Connect a piano by Bluetooth or USB MIDI">🎹 Piano (MIDI)</button><button id="micBtn" title="Listen with the microphone (experimental)">🎤 Mic</button></div>
     <div class="row help" id="status2">No piano connected</div>
-    <div class="row"><label title="Sound for notes you tap here and for the hand you are not playing"><input type="checkbox" id="soundChk" checked> App sound</label><label title="Stops the phone from dimming and locking while a song is playing"><input type="checkbox" id="awakeChk" checked> Keep screen on</label></div>
+    <div class="row"><label title="Sound for notes you tap here and for the hand you are not playing"><input type="checkbox" id="soundChk" checked> App sound</label><label title="Stops the phone from dimming and locking while a song is playing"><input type="checkbox" id="awakeChk" checked> Keep screen on</label><label title="Sparkles, confetti and the keyboard shake. Turn off for a calmer screen or if the picture stutters."><input type="checkbox" id="fxChk" checked> Effects</label></div>
     <h3>Library</h3>
     <div id="libSetup">
       <div class="row help">Connect your GitHub song library (see the songs repo's README for the token).</div>
@@ -185,7 +189,7 @@ const fmt = s => { s = Math.max(0, s); return Math.floor(s/60) + ":" + String(Ma
 const S = {
   song:null, notes:[], steps:[], stepIdx:0, pos:0, playing:false, wait:true, hand:"both", speed:0.75,
   loopA:null, loopB:null, loopOn:false, checkpoints:[], held:new Set(), recent:new Map(),
-  flash:new Map(), flashAt:0, pop:new Map(), hitFlash:0, hint:null, leadTo:0, songLo:21, songHi:108, stepArrived:0, lo:36, hi:84, lastFrame:performance.now(), played:new Set(), octave:0
+  flash:new Map(), flashAt:0, pop:new Map(), hitFlash:0, fx:true, streak:0, streakAt:0, pass:{ first:0, hits:new Set(), slips:0 }, hint:null, leadTo:0, songLo:21, songHi:108, stepArrived:0, lo:36, hi:84, lastFrame:performance.now(), played:new Set(), octave:0
 };
 const $ = id => document.getElementById(id);
 const cv = $("cv"), ctx = cv.getContext("2d");
@@ -251,12 +255,13 @@ function setPos(p, keepPresses) {
   if (S.stepIdx < 0) S.stepIdx = S.steps.length;
   S.stepArrived = 0; S.leadTo = 0; S.hint = null; S.played = new Set(S.notes.filter(n => n.t < S.pos));
   if (!keepPresses) S.recent.clear(); // presses made before a jump must not pass later steps
+  S.pass = { first:S.stepIdx, hits:new Set(), slips:0 }; // a new attempt starts at every jump
 }
 // Jump to t with a short run-up. Notes inside the run-up are shown (and the other hand plays) but are not asked for.
 function seekTo(t, lead) {
   setPos(t - (lead || 0));
   const i = S.steps.findIndex(s => s.t >= t - 0.001); S.stepIdx = i < 0 ? S.steps.length : i;
-  S.leadTo = t;
+  S.leadTo = t; S.pass.first = S.stepIdx;
 }
 function setPlaying(p) {
   p = !!p;
@@ -297,10 +302,10 @@ function frame(now) {
       }
     }
     S.pos = next;
-    if (S.loopOn && S.loopA != null && S.loopB != null && S.pos >= S.loopB) { seekTo(S.loopA, 1); banner("Again from the loop start", 1500); }
-    else if (S.pos > songEnd() + 0.8) { setPlaying(false); banner("End of song 🎉"); }
+    if (S.loopOn && S.loopA != null && S.loopB != null && S.pos >= S.loopB) { const r = passResult(S.stepIdx); seekTo(S.loopA, 1); if (r.clean) celebrate("Clean pass! ★"); else banner(r.slips ? "Again. " + r.slips + (r.slips === 1 ? " slip" : " slips") : "Again from the loop start", 1500); }
+    else if (S.pos > songEnd() + 0.8) { const r = passResult(S.steps.length), whole = S.pass.first === 0; setPlaying(false); if (r.clean) celebrate(whole ? "The whole song without a mistake! ★" : "Clean to the end! ★"); else banner("End of song" + (r.slips ? ". " + r.slips + (r.slips === 1 ? " slip" : " slips") : ""), 3000); }
   }
-  draw(now); updateTimeline();
+  draw(now, dt); updateTimeline();
 }
 function stepSatisfied(step) {
   // A required note counts if it was pressed after the step arrived, slightly before, or is still held down.
@@ -311,13 +316,29 @@ function stepSatisfied(step) {
   });
 }
 function stepDone(step, now) {
-  for (const n of step.notes) { S.recent.delete(n.m); S.pop.set(n.m, now); } // only this step's presses: notes played ahead stay valid
-  S.hitFlash = now; S.hint = null;
+  for (const n of step.notes) { S.recent.delete(n.m); S.pop.set(n.m, { at:now, h:n.h }); burst(n); } // only this step's presses: notes played ahead stay valid
+  S.hitFlash = now; S.hint = null; S.pass.hits.add(S.stepIdx); addStreak(now);
 }
 // ---------- Input handling ----------
+function addStreak(now) {
+  S.streak++; S.streakAt = now;
+  if (S.fx && (S.streak === 10 || S.streak === 25 || S.streak % 50 === 0)) for (let i = 0; i < 14 && P.length < 110; i++) P.push({ x:60, y:26, vx:(Math.random() - .5) * 220, vy:(Math.random() - .6) * 160, g:260, life:1, decay:1.6, s:4, col:ACC });
+}
+// Was the stretch since the last jump played completely and without a wrong note?
+function passResult(endIdx) {
+  const need = endIdx - S.pass.first; let hit = 0;
+  for (let i = S.pass.first; i < endIdx; i++) if (S.pass.hits.has(i)) hit++;
+  return { clean: need >= 3 && hit === need && S.pass.slips === 0, slips: S.pass.slips };
+}
+function celebrate(msg) {
+  banner(msg, 3000);
+  if (!S.fx || !layout) return;
+  const cols = [ACC, HAND.R[0], HAND.L[0], "#ffffff"];
+  for (let i = 0; i < 60 && P.length < 140; i++) P.push({ x:Math.random() * layout.W, y:-10 - Math.random() * 90, vx:(Math.random() - .5) * 70, vy:90 + Math.random() * 150, g:60, life:1, decay:.42, s:4 + Math.random() * 3, col:cols[i % 4] });
+}
 function wrongNote(m, now) {
   if (S.flash.get(m) > now - 40) return; // the same press delivered twice
-  S.flash.set(m, now); S.flashAt = now;
+  S.flash.set(m, now); S.flashAt = now; S.streak = 0; if (S.playing) S.pass.slips++;
   // tell the player which way to move: compare with the nearest note that is being asked for
   const step = S.wait ? S.steps[S.stepIdx] : null;
   if (step) { let best = null; for (const n of step.notes) if (!best || Math.abs(n.m - m) < Math.abs(best.m - m)) best = n; S.hint = { m, dir: best.m > m ? 1 : -1, at: now }; }
@@ -344,7 +365,7 @@ function noteOn(m, source) {
     let ok = false, near = false;
     for (; i < S.steps.length && S.steps[i].t <= S.pos + 1.0; i++) {
       near = true;
-      if (S.steps[i].t <= S.pos + win && has(S.steps[i], m)) { ok = true; S.pop.set(m, now); break; }
+      if (S.steps[i].t <= S.pos + win && has(S.steps[i], m)) { ok = true; const n = S.steps[i].notes.find(x => x.m === m); S.pop.set(m, { at:now, h:n.h }); if (S.playing) { burst(n); if (!S.pass.hits.has(i)) { S.pass.hits.add(i); addStreak(now); } } break; }
     }
     if (!ok && near && source !== "mic") wrongNote(m, now);
   }
@@ -354,6 +375,7 @@ function noteOff(m) { S.held.delete(m); }
 // Web MIDI
 let midiAccess = null, midiCount = -1, midiBusy = false;
 function setMidiStatus(msg, n) {
+  if ($("status2").textContent === msg) return;
   $("status").textContent = $("status2").textContent = msg;
   $("midiBtn").classList.toggle("on", n > 0); $("midiChip").classList.toggle("ok", n > 0); $("midiChip").title = msg; fitHeader();
 }
@@ -363,7 +385,7 @@ function hookMidi() {
   for (const inp of midiInputs(midiAccess)) {
     if (!inp || inp.state === "disconnected") continue;
     // hook each input once (some shims add a listener on every assignment)
-    if (inp.__ppHooked !== onMidi || inp.onmidimessage !== onMidi) { try { inp.onmidimessage = onMidi; inp.__ppHooked = onMidi; } catch (e) {} }
+    if (inp.__ppHooked !== onMidi && inp.onmidimessage !== onMidi) { try { inp.onmidimessage = onMidi; inp.__ppHooked = onMidi; } catch (e) {} }
     names.push(inp.name || "MIDI keyboard");
   }
   if (names.length < midiCount) S.held.clear(); // a piano went away: no stuck keys
@@ -407,6 +429,7 @@ function pianoShortcut(m) {
   return true;
 }
 function pkeyLegend() { const l = PKEYS.filter(k => pkeyFree(k[0])).map(k => k[1] + " = " + k[2]); return l.length ? "On the piano: " + l.join(" · ") : ""; }
+const lastOn = { m:-1, t:0 };
 function onMidi(e) {
   // One event can carry several messages (a whole Bluetooth packet), with running status.
   const d = e && e.data; if (!d || !d.length) return;
@@ -422,7 +445,11 @@ function onMidi(e) {
     const a = d[i]; if (a === undefined) break; if (a & 0x80) continue;
     let v = 0;
     if (len === 2) { let j = i + 1; while (j < d.length && d[j] >= 0xf8) j++; v = d[j]; if (v === undefined) break; if (v & 0x80) { i = j; continue; } i = j + 1; } else i++;
-    if (cmd === 0x90 && v > 0) { if (!pianoShortcut(a)) noteOn(a, "midi"); }
+    if (cmd === 0x90 && v > 0) {
+      const t = performance.now(); if (lastOn.m === a && t - lastOn.t < 12) continue; // the same press delivered twice (doubled listener)
+      lastOn.m = a; lastOn.t = t;
+      if (!pianoShortcut(a)) noteOn(a, "midi");
+    }
     else if (cmd === 0x80 || cmd === 0x90) noteOff(a);
     else if (cmd === 0xb0 && (a === 123 || a === 120)) S.held.clear(); // all notes / all sound off
   }
@@ -565,15 +592,29 @@ function synthNote(m, dur, vel) {
 
 // ---------- Drawing ----------
 let layout = null;
+const BG = "#14161c", ACC = "#ffd166", BAD = "#ff6b5e";
+const HAND = { R:["#8fdc4a", "#5fae2c", "#0e1a06", "#c9f2a4"], L:["#4da6ff", "#2f7fd6", "#06162b", "#a9d4ff"] }; // note, note on a black key, label, lit key
+const FONT = '-apple-system, system-ui, "Segoe UI", Roboto, sans-serif';
+const P = []; // particles: sparkles and confetti (plain squares, capped)
+function burst(n) {
+  if (!S.fx || !layout) return;
+  const k = layout.keys.get(n.m); if (!k) return;
+  for (let i = 0; i < 8 && P.length < 80; i++) P.push({ x:k.x + k.w/2, y:layout.hitY, vx:(Math.random() - .5) * 130, vy:-60 - Math.random() * 150, g:300, life:1, decay:2.2, s:4, col:HAND[n.h][0] });
+}
 function computeLayout() {
   const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  if (!W || !H) return;
   cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const whites = []; for (let m = S.lo; m <= S.hi; m++) if (!isBlack(m)) whites.push(m);
   const ww = W / whites.length, kbH = Math.min(150, Math.max(80, H * 0.26));
   const keys = new Map();
   whites.forEach((m, i) => keys.set(m, { x:i*ww, w:ww, black:false }));
   for (let m = S.lo; m <= S.hi; m++) if (isBlack(m) && keys.has(m-1)) { const p = keys.get(m-1); keys.set(m, { x:p.x + ww - ww*0.31, w:ww*0.62, black:true }); }
-  layout = { W, H, ww, kbH, hitY:H - kbH, keys };
+  const hitY = H - kbH;
+  // gradients are built here once, never per frame
+  const glow = ctx.createLinearGradient(0, hitY - 18, 0, hitY); glow.addColorStop(0, "rgba(255,209,102,0)"); glow.addColorStop(1, "rgba(255,209,102,.3)");
+  const white = ctx.createLinearGradient(0, hitY, 0, H); white.addColorStop(0, "#fbf9f4"); white.addColorStop(1, "#ddd8cc");
+  layout = { W, H, ww, kbH, hitY, keys, glow, white };
 }
 function keyAt(x, y) {
   if (!layout || y < layout.hitY) return null;
@@ -581,86 +622,141 @@ function keyAt(x, y) {
   for (const [m, k] of layout.keys) if (!k.black && x >= k.x && x < k.x + k.w) return m;
   return null;
 }
-function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
-function draw(now) {
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  if (ctx.roundRect) { ctx.roundRect(x, y, w, h, r); return; }
+  r = Math.max(0, Math.min(r, w / 2, h / 2)); // older Safari: build it from arcs
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function pill(txt, cx, y, font, col) { // text on a dark rounded plate; y is the text baseline
+  ctx.font = font; ctx.textAlign = "center";
+  const tw = Math.min(layout.W - 8, ctx.measureText(txt).width + 24), x = Math.min(layout.W - tw/2 - 4, Math.max(tw/2 + 4, cx));
+  ctx.fillStyle = "rgba(0,0,0,.6)"; roundRect(x - tw/2, y - 20, tw, 28, 14); ctx.fill();
+  ctx.fillStyle = col; ctx.fillText(txt, x, y, tw - 12);
+}
+function draw(now, dt) {
   if (!layout || !S.song) return;
-  const { W, H, kbH, hitY, keys } = layout;
-  ctx.fillStyle = "#1d1f24"; ctx.fillRect(0, 0, W, H);
+  const { W, H, kbH, hitY, keys, ww } = layout, fx = S.fx;
+  ctx.globalAlpha = 1; ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H);
   // octave lines
-  ctx.fillStyle = "#2a2d34";
+  ctx.fillStyle = "#242832";
   for (const [m, k] of keys) if (m % 12 === 0) ctx.fillRect(k.x, 0, 1, hitY);
   const pxPerSec = (hitY - 20) / 3.2;
   const step = S.steps[S.stepIdx];
-  const noteFont = Math.round(Math.min(18, Math.max(10, layout.ww * 0.5)));
+  const arrived = !!step && S.wait && step.t - S.pos < 0.02;
+  const upcoming = step ? step.notes : [];
   // the keys to press now: when the song is waiting at a step, or parked (so you can see how to start)
-  const current = new Set(step && S.wait && (step.t - S.pos < 0.02 || !S.playing) ? step.notes : []);
-  const upcoming = new Set(step ? step.notes : []);
-  const want = n => S.hand === "both" || n.h === S.hand;
+  const current = step && S.wait && (arrived || !S.playing) ? step.notes : [];
+  const pulse = fx ? .22 + .18 * Math.sin(now / 200) : .2;
   // loop region shading
   if (S.loopA != null && S.loopB != null) {
     const ya = hitY - (S.loopA - S.pos) * pxPerSec, yb = hitY - (S.loopB - S.pos) * pxPerSec;
-    ctx.fillStyle = "rgba(240,180,41,.07)"; ctx.fillRect(0, Math.max(0, yb), W, Math.min(hitY, ya) - Math.max(0, yb));
+    if (ya > 0 && yb < hitY) { ctx.fillStyle = "rgba(255,209,102,.07)"; ctx.fillRect(0, Math.max(0, yb), W, Math.min(hitY, ya) - Math.max(0, yb)); }
   }
+  // falling notes
+  const noteFont = Math.round(Math.min(18, Math.max(10, ww * 0.5)));
+  ctx.font = `700 ${noteFont}px ${FONT}`; ctx.textAlign = "center"; ctx.lineWidth = 2; ctx.strokeStyle = "#fff";
   for (const n of S.notes) {
-    if (n.t + n.d < S.pos - 0.6 || n.t > S.pos + 3.4) continue;
+    if (n.t > S.pos + 3.4) break;
+    if (n.t + n.d < S.pos - 0.6) continue;
     const k = keys.get(n.m); if (!k) continue;
     const y1 = hitY - (n.t - S.pos) * pxPerSec, h = Math.max(16, n.d * pxPerSec);
-    const pad = k.black ? 1 : 2;
-    let col = n.h === "R" ? "#7ccf3a" : "#5aa2e6";
-    ctx.globalAlpha = want(n) ? ((n.t < S.pos - 0.02 || n.t < S.leadTo - 0.001) && !upcoming.has(n) ? 0.35 : 1) : 0.28;
-    ctx.fillStyle = col; roundRect(k.x + pad, y1 - h, k.w - pad*2, h, 4); ctx.fill();
-    if (upcoming.has(n)) { ctx.lineWidth = 2; ctx.strokeStyle = "#fff"; ctx.stroke(); }
-    if (k.w > 13 && h > noteFont + 3) { ctx.fillStyle = "rgba(0,0,0,.7)"; ctx.font = `bold ${noteFont}px sans-serif`; ctx.textAlign = "center"; ctx.fillText(NAMES[n.m % 12], k.x + k.w/2, y1 - 4); }
-    ctx.globalAlpha = 1;
+    if (y1 - h > hitY) continue;
+    const pad = k.black ? 1 : 2, x = k.x + pad, w = k.w - pad*2, hc = HAND[n.h], mine = S.hand === "both" || n.h === S.hand, next = upcoming.includes(n);
+    ctx.globalAlpha = mine ? ((n.t < S.pos - 0.02 || n.t < S.leadTo - 0.001) && !next ? 0.35 : 1) : 0.28;
+    ctx.fillStyle = hc[k.black ? 1 : 0]; roundRect(x, y1 - h, w, h, 6); ctx.fill();
+    if (next && mine) {
+      if (arrived) { const a = ctx.globalAlpha; ctx.globalAlpha = pulse; ctx.fillStyle = "#fff"; ctx.fill(); ctx.globalAlpha = a; } // "play this now"
+      ctx.stroke();
+    }
+    if (w > 9 && h > 12) { ctx.fillStyle = "rgba(255,255,255,.22)"; ctx.fillRect(x + 1.5, y1 - h + 5, 3, h - 10); } // cheap bevel
+    if (k.w > 13 && h > noteFont + 3) { ctx.fillStyle = hc[2]; ctx.fillText(NAMES[n.m % 12], k.x + k.w/2, y1 - 4); }
   }
-  // hit line
-  const hitAge = now - S.hitFlash;
-  ctx.fillStyle = hitAge < 250 ? "#7ccf3a" : "#c0392b"; ctx.fillRect(0, hitY - (hitAge < 250 ? 4 : 2), W, hitAge < 250 ? 5 : 3);
-  // keyboard
+  ctx.globalAlpha = 1;
+  // hit line: warm glow, pulsing while the song waits for you
+  const hitAge = now - S.hitFlash, waiting = S.playing && S.wait && S.stepArrived;
+  ctx.globalAlpha = hitAge < 220 ? 1 : waiting && fx ? .6 + .4 * Math.sin(now / 260) : .8;
+  ctx.fillStyle = layout.glow; ctx.fillRect(0, hitY - 18, W, 18);
+  ctx.globalAlpha = 1; ctx.fillStyle = hitAge < 220 ? "#fff3cf" : ACC; ctx.fillRect(0, hitY - 2, W, hitAge < 220 ? 4 : 3);
+  // key pop: a little flare rising from the key that was hit
+  for (const [m, p] of S.pop) {
+    const age = (now - p.at) / 200; if (age >= 1) { S.pop.delete(m); continue; }
+    const k = keys.get(m); if (!k) continue;
+    ctx.globalAlpha = (1 - age) * .7; ctx.fillStyle = HAND[p.h][0]; ctx.fillRect(k.x + 1, hitY - 4 - 16 * age, k.w - 2, 4 + 16 * age);
+  }
+  ctx.globalAlpha = 1;
+  // keyboard (shakes briefly on a wrong note; the falling notes stay still)
+  const shakeAge = now - S.flashAt, shaking = fx && shakeAge < 220;
+  if (shaking) { ctx.save(); ctx.translate(Math.sin(shakeAge / 18) * 3 * (1 - shakeAge / 220), 0); }
   const target = new Map(); for (const n of current) target.set(n.m, n.h);
+  const bad = m => { const t = S.flash.get(m); return t !== undefined && now - t < 700; };
   const kcol = m => {
-    if (S.flash.has(m) && now - S.flash.get(m) < 700) return "#e5534b";
-    if (S.pop.has(m) && now - S.pop.get(m) < 250) return "#58d68d";
-    if (S.held.has(m)) return target.has(m) || !S.wait ? "#f0b429" : "#888";
-    if (target.has(m)) return target.get(m) === "R" ? "#a6e36f" : "#8cc3f2";
+    if (bad(m)) return BAD;
+    if (S.pop.has(m)) return ACC;
+    if (S.held.has(m)) return target.has(m) || !S.wait ? ACC : "#9a9da6";
+    if (target.has(m)) return HAND[target.get(m)][3];
     return null;
   };
+  ctx.font = `12px ${FONT}`; ctx.textAlign = "center";
   for (const [m, k] of keys) if (!k.black) {
-    ctx.fillStyle = kcol(m) || "#f4f1ea"; ctx.fillRect(k.x + 0.5, hitY + 1, k.w - 1, kbH - 1);
-    if (m % 12 === 0) { ctx.fillStyle = "#777"; ctx.font = "11px sans-serif"; ctx.textAlign = "center"; ctx.fillText("C" + (m/12 - 1), k.x + k.w/2, H - 6); }
+    ctx.fillStyle = kcol(m) || layout.white; ctx.fillRect(k.x + 0.5, hitY + 1, k.w - 1, kbH - 1);
+    if (m % 12 === 0) { ctx.fillStyle = "#55585f"; ctx.fillText("C" + (m/12 - 1), k.x + k.w/2, H - 6); }
   }
-  for (const [m, k] of keys) if (k.black) { ctx.fillStyle = kcol(m) || "#22242a"; ctx.fillRect(k.x, hitY + 1, k.w, kbH * 0.62); }
-  // big note names on the keys to press
+  ctx.fillStyle = "rgba(0,0,0,.22)"; ctx.fillRect(0, hitY + 1, W, 4);
+  const bh = kbH * 0.62;
+  for (const [m, k] of keys) if (k.black) {
+    const c = kcol(m); ctx.fillStyle = c || "#1a1c22"; ctx.fillRect(k.x, hitY + 1, k.w, bh);
+    if (!c) { ctx.fillStyle = "#3a3d45"; ctx.fillRect(k.x + 2, hitY + bh - 5, k.w - 4, 2); }
+  }
+  // big note names on the keys to press, and a cross on a wrong key
   if (target.size) {
-    ctx.textAlign = "center";
+    const fs = Math.round(Math.min(22, Math.max(11, ww * 0.55)));
+    ctx.fillStyle = "#111";
     for (const [m] of target) {
       const k = keys.get(m); if (!k) continue;
-      const fs = Math.round(Math.min(22, Math.max(11, layout.ww * 0.55)));
-      ctx.font = `bold ${k.black ? Math.min(fs, 15) : fs}px sans-serif`;
-      ctx.fillStyle = k.black ? "#fff" : "#111";
-      ctx.fillText(NAMES[m % 12], k.x + k.w/2, k.black ? hitY + kbH * 0.62 - 8 : H - 22);
+      ctx.font = `700 ${k.black ? Math.min(fs, 14) : fs}px ${FONT}`;
+      ctx.fillText(NAMES[m % 12], k.x + k.w/2, k.black ? hitY + bh - 8 : H - 22);
     }
+  }
+  if (now - S.flashAt < 700) {
+    ctx.font = `700 ${Math.round(Math.min(24, Math.max(14, ww * 0.6)))}px ${FONT}`; ctx.fillStyle = "#fff";
+    for (const [m, t] of S.flash) { if (now - t >= 700) continue; const k = keys.get(m); if (k) ctx.fillText("×", k.x + k.w/2, k.black ? hitY + bh * 0.55 : hitY + bh + (kbH - bh) * 0.45); }
+  }
+  if (shaking) ctx.restore();
+  // sparkles and confetti
+  if (P.length) {
+    for (let i = P.length - 1; i >= 0; i--) {
+      const p = P[i]; p.life -= dt * p.decay;
+      if (p.life <= 0 || p.y > H) { P[i] = P[P.length - 1]; P.pop(); continue; }
+      p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      ctx.globalAlpha = Math.min(1, p.life * 1.6); ctx.fillStyle = p.col; ctx.fillRect(p.x - p.s/2, p.y - p.s/2, p.s, p.s);
+    }
+    ctx.globalAlpha = 1;
+  }
+  // streak
+  if (S.streak >= 5) {
+    const a = now - S.streakAt, sc = fx && a < 150 ? 1.25 - .25 * a / 150 : 1;
+    ctx.save(); ctx.translate(12, 28); ctx.scale(sc, sc);
+    ctx.font = `700 18px ${FONT}`; ctx.textAlign = "left"; ctx.fillStyle = "rgba(0,0,0,.5)"; ctx.fillText(S.streak + " in a row", 1, 1); ctx.fillStyle = ACC; ctx.fillText(S.streak + " in a row", 0, 0);
+    ctx.restore();
   }
   // wrong note: say which way to go
   if (S.hint && now - S.hint.at < 1500) {
-    const k = keys.get(S.hint.m), txt = S.hint.dir > 0 ? "too low  →" : "←  too high";
-    ctx.font = "bold 18px sans-serif"; ctx.textAlign = "center";
-    const tw = ctx.measureText(txt).width + 16, x = Math.min(W - tw/2 - 4, Math.max(tw/2 + 4, k ? k.x + k.w/2 : (S.hint.dir > 0 ? 0 : W)));
-    ctx.fillStyle = "rgba(0,0,0,.75)"; ctx.fillRect(x - tw/2, hitY - 36, tw, 28);
-    ctx.fillStyle = "#ff8a80"; ctx.fillText(txt, x, hitY - 16);
+    const k = keys.get(S.hint.m);
+    pill(S.hint.dir > 0 ? "too low  →" : "←  too high", k ? k.x + k.w/2 : (S.hint.dir > 0 ? 0 : W), hitY - 28, `700 18px ${FONT}`, "#ffb0a8");
   }
   // waiting indicator
-  else if (S.playing && S.wait && step && S.stepArrived && now - S.stepArrived > 600) {
-    ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.font = "bold 18px sans-serif"; ctx.textAlign = "left";
-    ctx.fillText("Play: " + step.notes.map(n => NAMES[n.m % 12] + (Math.floor(n.m/12) - 1)).join("  "), 10, hitY - 12);
+  else if (waiting && step && now - S.stepArrived > 600) {
+    ctx.font = `700 18px ${FONT}`; ctx.textAlign = "left";
+    const txt = "Play: " + step.notes.map(n => NAMES[n.m % 12] + (Math.floor(n.m/12) - 1)).join("  ");
+    ctx.fillStyle = "rgba(0,0,0,.6)"; ctx.fillText(txt, 11, hitY - 23); ctx.fillStyle = "#fff"; ctx.fillText(txt, 10, hitY - 24);
   }
-  if (!S.playing) {
-    ctx.textAlign = "center";
+  if (!S.playing && now > bannerUntil) { // (a banner uses the same spot)
     const line1 = S.pos > songEnd() ? "Finished. Press ▶ to play it again" : S.wait ? "Press ▶, or just play the lit keys" : "Press ▶ to play";
-    ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.font = "bold 17px sans-serif"; ctx.fillText(line1, W/2, 30);
+    pill(line1, W/2, 34, `700 17px ${FONT}`, "#fff");
     const leg = midiCount > 0 && $("pkeysChk").checked ? pkeyLegend() : "";
     const line2 = S.hand !== "both" && $("soundChk").checked && !audioRunning() ? "Tap the screen once to hear the other hand" : leg;
-    if (line2) { ctx.fillStyle = "rgba(255,255,255,.6)"; ctx.font = "14px sans-serif"; ctx.fillText(line2, W/2, 52); }
+    if (line2) pill(line2, W/2, 66, `13px ${FONT}`, "#d5d7dd");
   }
 }
 function updateTimeline() {
@@ -741,7 +837,7 @@ function setHand(h) {
 }
 function setWait(w) { S.wait = !!w; $("waitBtn").classList.toggle("on", S.wait); $("waitBtn").textContent = S.wait ? "Wait mode: on" : "Wait mode: off"; if (S.song) setPos(S.pos); store("pp.wait", S.wait ? "1" : "0"); }
 function pref(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
-let bannerT; function banner(msg, ms) { const b = $("banner"); b.textContent = msg; b.classList.add("show"); clearTimeout(bannerT); bannerT = setTimeout(() => b.classList.remove("show"), ms || Math.min(7000, Math.max(2500, 1000 + 55 * String(msg).length))); }
+let bannerT, bannerUntil = 0; function banner(msg, ms) { const b = $("banner"); ms = ms || Math.min(7000, Math.max(2500, 1000 + 55 * String(msg).length)); bannerUntil = performance.now() + ms; b.textContent = msg; b.classList.add("show"); clearTimeout(bannerT); bannerT = setTimeout(() => b.classList.remove("show"), ms); }
 
 // ---------- MIDI file loading ----------
 function parseMidi(buf) {
@@ -947,9 +1043,11 @@ $("fastBtn").onclick = () => setSpeed(S.speed + 0.1);
 $("loopBitBtn").onclick = loopHere;
 $("addCpBtn2").onclick = addCheckpoint;
 $("midiChip").onclick = () => connectMidi(false);
+$("fxChk").addEventListener("change", () => { S.fx = $("fxChk").checked; if (!S.fx) P.length = 0; });
 $("closeBtn").onclick = () => document.body.classList.remove("menu");
-for (const [id, key] of [["pkeysChk", "pp.pkeys"], ["soundChk", "pp.sound"], ["awakeChk", "pp.awake"]]) {
+for (const [id, key] of [["pkeysChk", "pp.pkeys"], ["soundChk", "pp.sound"], ["awakeChk", "pp.awake"], ["fxChk", "pp.fx"]]) {
   const v = pref(key); if (v !== null) $(id).checked = v === "1";
+  else if (id === "fxChk" && window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) $(id).checked = false;
   $(id).addEventListener("change", () => store(key, $(id).checked ? "1" : "0"));
 }
 $("speed").oninput = e => setSpeed(+e.target.value);
@@ -988,12 +1086,14 @@ let lastId = null; try { lastId = localStorage.getItem("pp.last"); } catch (e) {
 let startSong = allSongs().find(s => s.id === lastId) || BUILTIN;
 try { loadSong(startSong); } catch (e) { startSong = BUILTIN; loadSong(BUILTIN); } // a damaged saved song must not block the app
 fillSongSelect(startSong.id);
+S.fx = $("fxChk").checked;
 { const sp = parseFloat(pref("pp.speed")); setSpeed(sp >= 0.25 && sp <= 1.5 ? sp : 0.75); setHand(pref("pp.hand") || "both"); setWait(pref("pp.wait") !== "0"); $("pkeysHelp").style.display = $("pkeysChk").checked ? "" : "none"; }
 $("awakeChk").onchange = () => keepAwake(S.playing);
 $("soundChk").onchange = unlockAudio;
 fitHeader(); computeLayout(); connectMidi(true);
+setTimeout(() => { if (!midiAccess) connectMidi(true); }, 1500); // some iOS MIDI browsers add Web MIDI a moment after the page loads
 requestAnimationFrame(tick);
-window.__pp = { S, noteOn, noteOff, setPos, setPlaying, parseMidi, onMidi, loopHere, banner }; // for testing
+window.__pp = { S, P, noteOn, noteOff, setPos, setPlaying, parseMidi, onMidi, loopHere, loadSong, draw, banner, layout: () => layout }; // for testing
 </script>
 </body>
 </html>
