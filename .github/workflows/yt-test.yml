@@ -1,0 +1,22 @@
+name: YouTube download test
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: YouTube link
+        required: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install yt-dlp and deno
+        run: |
+          pip install -q yt-dlp
+          curl -fsSL https://deno.land/install.sh | sh -s -- -y > /dev/null
+      - name: Try download
+        env:
+          URL: ${{ inputs.url }}
+        run: |
+          export PATH="$HOME/.deno/bin:$PATH"
+          yt-dlp -f "bv*[height<=480][ext=mp4]/bv*[height<=720]" -o video.mp4 "$URL"
+          ls -la video.mp4
