@@ -275,7 +275,7 @@ async function connectMidi(quiet) {
       $("midiBtn").classList.toggle("on", names.length > 0);
     };
     access.onstatechange = hook; hook(); if (!quiet) banner(names0(access));
-  } catch (e) { if (!quiet) banner("MIDI permission was refused"); }
+  } catch (e) { if (!quiet) banner("MIDI connection refused: " + (e && (e.name + " " + (e.message||"")) || e) + " (" + navigator.userAgent.slice(0,80) + ")"); console.error(e); }
 }
 function onMidi(e) {
   const [st, m, v] = e.data; const cmd = st & 0xf0;
