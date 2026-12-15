@@ -37,6 +37,37 @@
   .chip.ok .dot { background:var(--right); }
   .chip.ok .no, .chip:not(.ok) .yes { display:none; }
   #closeBtn { display:none; }
+  .ic { width:20px; height:20px; flex:none; vertical-align:-4px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; pointer-events:none; }
+  .ic.sm { width:13px; height:13px; vertical-align:-2px; stroke-width:2.6; }
+  a.btn { display:inline-flex; align-items:center; background:#2b2f38; color:var(--text); border:1px solid #3d424d; border-radius:8px; padding:6px 10px; min-height:36px; text-decoration:none; flex:none; }
+  a.btn .ic { margin-right:6px; }
+  #drawerHead { display:flex; align-items:center; position:sticky; top:0; z-index:3; background:var(--panel); margin:0 -12px 10px; padding:8px 12px; border-bottom:1px solid #30343d; }
+  #drawerHead .tab { flex:1; margin-right:6px; font-weight:600; color:var(--muted); }
+  #drawerHead .tab.on { color:var(--accent); }
+  .songs { list-style:none; margin:0 0 8px; padding:0; }
+  .songs li.s { display:flex; align-items:center; padding:5px 0 5px 4px; border-radius:8px; cursor:pointer; min-height:50px; }
+  .songs li.s.cur { background:#2b2f38; }
+  .songs li.s.cur .n { color:var(--accent); }
+  .songs li.s.off { opacity:.45; }
+  .th { width:64px; height:36px; border-radius:5px; background:#2b2f38; flex:none; margin-right:8px; position:relative; overflow:hidden; display:flex; align-items:center; justify-content:center; color:#6b7080; }
+  .th img { position:absolute; left:0; top:0; width:100%; height:100%; object-fit:cover; }
+  .th .new { position:absolute; top:3px; left:3px; width:10px; height:10px; border-radius:50%; background:var(--accent); border:2px solid #14161c; }
+  .songs .mid { flex:1; min-width:0; }
+  .songs .n { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .songs .sub { font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .songs .sub.bad { color:var(--bad); font-weight:600; }
+  .songs .sub.busy { color:var(--accent); }
+  .songs .sub .ok { color:var(--right); }
+  .songs .ib { width:40px; height:44px; display:flex; align-items:center; justify-content:center; color:var(--muted); flex:none; }
+  .songs .ib.on { color:var(--accent); }
+  .songs .ib.on .ic { fill:currentColor; }
+  .songs li.more { padding:2px 4px 10px; }
+  .songs li.more a { color:var(--accent); }
+  .songs li.more a.btn { color:var(--text); }
+  .chips { display:flex; margin:0 -6px 8px 0; }
+  .chips button { flex:1; min-height:36px; margin-right:6px; padding:4px 6px; font-size:13px; }
+  input[type=checkbox] { width:22px; height:22px; flex:none; margin:0; accent-color:var(--accent); }
+  input[type=range] { accent-color:var(--accent); height:28px; }
   #menuBtn { display:none; margin-left:auto; }
   label { color:var(--muted); display:flex; align-items:center; gap:6px; }
   #status { margin-left:auto; color:var(--muted); font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
@@ -50,9 +81,8 @@
   main { flex:1; display:flex; min-height:0; }
   #stage { flex:1; position:relative; min-width:0; }
   canvas { display:block; width:100%; height:100%; touch-action:none; }
-  aside { width:240px; background:var(--panel); padding:10px 12px; overflow:auto; border-left:1px solid #000; flex:none; }
+  aside { width:260px; background:var(--panel); padding:0 12px 10px; overflow:auto; border-left:1px solid #000; flex:none; }
   aside h3 { margin:14px 0 8px; padding-top:10px; border-top:1px solid #30343d; font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; }
-  aside h3:first-of-type { margin-top:2px; border-top:0; padding-top:0; }
   aside .row { display:flex; gap:6px; align-items:center; margin-bottom:8px; flex-wrap:wrap; }
   aside .row > select { flex:1; min-width:0; }
   .cplist { list-style:none; padding:0; margin:0; }
@@ -90,11 +120,15 @@
     #midiChip { margin-left:auto; }
     #menuBtn { margin-left:var(--hg); }
     .spd button { min-width:38px; }
-    #closeBtn { display:block; position:sticky; top:0; float:right; z-index:2; min-width:48px; margin:-4px -4px 0 8px; font-size:18px; }
-    aside button, aside select { min-height:44px; }
-    aside { position:fixed; top:0; right:0; bottom:0; width:min(330px, 88vw); z-index:20; transform:translateX(100%); transition:transform .2s; border-left:1px solid #000; padding-right:max(12px, env(safe-area-inset-right)); padding-bottom:max(12px, env(safe-area-inset-bottom)); }
+    #closeBtn { display:block; min-width:48px; }
+    aside button, aside select, aside a.btn, aside label { min-height:44px; }
+    .cplist li .x { min-width:44px; min-height:44px; display:flex; align-items:center; justify-content:center; padding:0; margin:-8px -6px -8px 0; }
+    #drawerHead { padding-top:max(8px, env(safe-area-inset-top)); }
+    aside { position:fixed; top:0; right:0; bottom:0; width:min(350px, 88vw); z-index:20; transform:translateX(100%); transition:transform .2s; border-left:1px solid #000; padding-right:max(12px, env(safe-area-inset-right)); padding-bottom:max(12px, env(safe-area-inset-bottom)); }
     body.menu aside { transform:none; }
-    body.menu #scrim { display:block; position:fixed; top:0; right:0; bottom:0; left:0; background:rgba(0,0,0,.45); z-index:19; }
+    #scrim { display:block; position:fixed; top:0; right:0; bottom:0; left:0; background:rgba(0,0,0,.45); z-index:19; opacity:0; pointer-events:none; transition:opacity .2s; }
+    body.menu #scrim { opacity:1; pointer-events:auto; }
+    body.menu #banner { z-index:21; left:calc((100% - min(350px, 88vw)) / 2); max-width:calc(100% - min(350px, 88vw) - 12px); } /* messages stay readable beside the open drawer */
     .desk { display:none; }
   }
   @media (max-width: 840px) { .wide { display:none; } }
@@ -106,6 +140,25 @@
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-restart" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
+  <symbol id="i-loop" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/></symbol>
+  <symbol id="i-listen" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></symbol>
+  <symbol id="i-piano" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M8.8 19v-6M15.2 19v-6"/><path d="M7.5 5v8h2.6V5M13.9 5v8h2.6V5"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.8l2.85 5.9 6.45.9-4.7 4.5 1.15 6.4L12 17.4l-5.75 3.1 1.15-6.4-4.7-4.5 6.45-.9z"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.2"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M10 9.2v5.6l4.8-2.8z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+  <symbol id="i-saved" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+</svg>
 <header>
   <button id="playBtn" title="Space">▶ Play</button>
   <button id="backBtn" title="← back 2 seconds">−2s</button>
@@ -128,8 +181,8 @@
   <div id="stage"><canvas id="cv"></canvas><div id="banner"></div><div id="rotate" class="need">Turn your phone sideways 🔄<br>The keyboard needs the width.</div></div>
   <div id="scrim"></div>
   <aside>
-    <button id="closeBtn" title="Close">✕</button>
-    <h3>Practice</h3>
+    <div id="drawerHead"><button class="tab on" id="tabBtnPractice">Practice</button><button class="tab" id="tabBtnSongs">Songs</button><button id="closeBtn" title="Close"><svg class="ic"><use href="#i-close"/></svg></button></div>
+    <div id="tabPractice">
     <div class="row"><button id="waitBtn" class="on" title="The song waits until you press the right notes">Wait mode</button>
       <select id="handSelect" title="Which hand you play">
         <option value="both">Both hands</option>
@@ -137,39 +190,20 @@
         <option value="L">Left hand</option>
       </select></div>
     <div class="row"><label>Speed <input type="range" id="speed" min="0.25" max="1.5" step="0.05" value="0.75"><span id="speedVal">75%</span></label></div>
-    <div class="row"><button id="hardBtn" title="Loop the bit where you slip and stall the most">Hardest bit</button><button id="memoBtn" title="Hide the note names, then the notes, to learn the song by heart">Memory: off</button></div>
+    <div class="row"><button id="hardBtn" title="Loop the bit where you slip and stall the most">Hardest bit</button><button id="memoBtn" title="Hide the note names, then the notes, to learn the song by heart">Memory: off</button><a id="videoBtn" class="btn" target="_blank" rel="noopener" style="display:none" title="Open the original video at this point of the song"><svg class="ic"><use href="#i-video"/></svg> Video</a></div>
     <div class="row" id="loopPhRow" style="display:none"><button id="nextPhBtn" title="Loop the next bit of the song">Next bit</button><button id="joinPhBtn" title="Loop this bit together with the one before it">Join with previous</button></div>
     <div class="row"><button id="loopABtn" title="Set loop start here">Loop A</button><button id="loopBBtn" title="Set loop end here">Loop B</button><button id="loopBtn" title="Loop on/off" disabled>Loop off</button></div>
     <div class="row"><label title="In a loop: two clean passes make it a little faster, three or more slips a little slower"><input type="checkbox" id="autoSpdChk" checked> Speed up as I improve (in a loop)</label></div>
     <div class="row" id="splitRow" style="display:none"><label title="This song came without separate hands. Auto follows each hand as it moves; or choose the key where the left hand ends.">Hands: <span id="splitVal">auto</span></label><button id="splitDn" title="Move the split down">−</button><button id="splitUp" title="Move the split up">+</button><button id="splitAuto">Auto</button></div>
     <div class="row"><label title="Control the app from the piano with keys the song does not use"><input type="checkbox" id="pkeysChk" checked> Piano-key shortcuts</label></div>
-    <div class="row help" id="pkeysHelp">Lowest A: restart · lowest B♭: listen · lowest B: slower · lowest C: faster · top A: hardest bit (next bit in a loop) · top B: loop this bit · top C: play / pause</div>
-    <h3>Song</h3>
-    <div class="row"><select id="songSelect" title="Song"></select></div>
-    <div class="row"><button id="loadBtn" title="Load a .mid file">Load .mid file…</button><button id="delBtn" title="Remove this song from the list">Remove</button><input type="file" id="fileInput"></div>
+    <div class="row help" id="pkeysHelp">Lowest A: restart · lowest B♭: listen · lowest B: slower · lowest C: faster · top A: hardest bit (next bit in a loop) · top B: loop this bit · top C: play / pause. Only keys well outside the song's notes are active.</div>
     <h3>Checkpoints</h3>
-    <div class="row"><button id="addCpBtn2" title="Add a checkpoint at the current position">⚑ Mark this spot</button></div>
+    <div class="row"><button id="addCpBtn2" title="Add a checkpoint at the current position"><svg class="ic"><use href="#i-flag"/></svg> Mark this spot</button></div>
     <ul class="cplist" id="cpList"></ul>
     <h3>Input</h3>
-    <div class="row"><button id="midiBtn" title="Connect a piano by Bluetooth or USB MIDI">🎹 Piano (MIDI)</button><button id="micBtn" title="Listen with the microphone (experimental)">🎤 Mic</button></div>
+    <div class="row"><button id="midiBtn" title="Connect a piano by Bluetooth or USB MIDI"><svg class="ic"><use href="#i-piano"/></svg> Piano (MIDI)</button><button id="micBtn" title="Listen with the microphone (experimental)"><svg class="ic"><use href="#i-mic"/></svg> Mic</button></div>
     <div class="row help" id="status2">No piano connected</div>
     <div class="row"><label title="Sound for notes you tap here and for the hand you are not playing"><input type="checkbox" id="soundChk" checked> App sound</label><label title="Stops the phone from dimming and locking while a song is playing"><input type="checkbox" id="awakeChk" checked> Keep screen on</label><label title="Sparkles, confetti and the keyboard shake. Turn off for a calmer screen or if the picture stutters."><input type="checkbox" id="fxChk" checked> Effects</label></div>
-    <h3>Library</h3>
-    <div id="libSetup">
-      <div class="row help">Connect your GitHub song library (see the songs repo's README for the token).</div>
-      <div class="row"><input id="libRepo" class="txt" placeholder="owner/repo" value="diogogs/piano-songs"></div>
-      <div class="row"><input id="libToken" class="txt" type="password" placeholder="GitHub token" autocomplete="off"></div>
-      <div class="row"><button id="libSave">Connect</button></div>
-    </div>
-    <div id="libMain" style="display:none">
-      <div class="row"><input id="ytUrl" class="txt" placeholder="Paste a YouTube link" inputmode="url"></div>
-      <div class="row"><input id="ytName" class="txt" placeholder="Song name (optional)"></div>
-      <div class="row"><button id="ytAdd">＋ Add from YouTube</button><button id="libRefresh" title="Refresh">⟳</button></div>
-      <ul class="cplist" id="reqList"></ul>
-      <ul class="cplist" id="libList"></ul>
-      <div class="row"><button id="libUpload">Upload .mid to library…</button><input type="file" id="libFile"></div>
-      <div class="row help"><span id="libStatus"></span> · <a href="#" id="libLogout" style="color:var(--muted)">Disconnect</a></div>
-    </div>
     <div class="desk">
     <h3>Shortcuts</h3>
     <div class="help">
@@ -182,7 +216,38 @@
       <div><kbd>↑</kbd> <kbd>↓</kbd> speed</div>
       <div><kbd>Home</kbd> back to start</div>
       <div style="margin-top:8px">No piano connected? Click the keys, or type: <kbd>Z</kbd>…<kbd>M</kbd> and <kbd>Q</kbd>…<kbd>U</kbd> (white), <kbd>S D G H J</kbd> <kbd>2 3 5 6 7</kbd> (black). <kbd>[</kbd> <kbd>]</kbd> change octave.</div>
-      <div style="margin-top:8px">Click the bar above the notes to jump anywhere.</div>
+      <div style="margin-top:8px">Click or drag the bar above the notes to jump anywhere.</div>
+    </div>
+    </div>
+    </div>
+    <div id="tabSongs" style="display:none">
+    <div id="libMain" style="display:none">
+      <div class="row"><input id="libSearch" class="txt" type="search" placeholder="Search songs" autocomplete="off" autocapitalize="off"></div>
+      <div class="chips" id="libSort"><button data-s="recent">Recent</button><button data-s="az">A–Z</button><button data-s="fav">Favourites</button></div>
+      <div class="help" id="libNote" style="display:none"></div>
+      <ul class="songs" id="reqList"></ul>
+      <div class="row" id="convertRow" style="display:none"><button id="convertNow" title="Start the converter on the laptop now instead of waiting for the next check">Convert now</button></div>
+      <ul class="songs" id="libList"></ul>
+      <h3>Add a song</h3>
+      <div class="row"><input id="ytUrl" class="txt" placeholder="Paste a YouTube link" inputmode="url" autocomplete="off" autocapitalize="off"></div>
+      <div class="row" id="ytPrev" style="display:none"><div class="th"><img id="ytThumb" alt=""></div><span class="help" id="ytPrevTxt">This video</span></div>
+      <div class="row"><input id="ytName" class="txt" placeholder="Song name (optional)" autocomplete="off"></div>
+      <div class="row"><button id="ytAdd">Add from YouTube</button><button id="libUpload">Upload a .mid…</button><input type="file" id="libFile"></div>
+    </div>
+    <h3 id="localH">On this phone</h3>
+    <div class="row"><select id="songSelect" title="Song"></select></div>
+    <div class="row"><button id="loadBtn" title="Load a .mid file">Load .mid file…</button><button id="delBtn" title="Remove this song from the list">Remove</button><input type="file" id="fileInput"></div>
+    <h3>Library</h3>
+    <div id="libSetup">
+      <div class="row help">Connect your GitHub song library (see the songs repo's README for the token).</div>
+      <div class="row"><input id="libRepo" class="txt" placeholder="owner/repo" value="diogogs/piano-songs" autocomplete="off" autocapitalize="off"></div>
+      <div class="row"><input id="libToken" class="txt" type="password" placeholder="GitHub token" autocomplete="off"></div>
+      <div class="row"><button id="libSave">Connect</button></div>
+    </div>
+    <div id="libAcct" style="display:none">
+      <div class="row help"><span id="libStatus"></span></div>
+      <div class="row"><button id="libRefresh" title="Check the library again"><svg class="ic"><use href="#i-refresh"/></svg> Refresh</button><button id="libDlAll" title="Save every song on this phone, to practise without internet">Save all offline</button></div>
+      <div class="row help"><a href="#" id="libLogout" style="color:var(--muted)">Disconnect this phone from the library</a></div>
     </div>
     </div>
   </aside>
@@ -254,7 +319,7 @@ function loadSong(song) {
   setPos(startPos());
   setPlaying(false);
   store("pp.last", song.id);
-  renderCheckpoints(); updateLoopUi(); updateSplitUi(); if (layout) computeLayout();
+  renderCheckpoints(); updateLoopUi(); updateSplitUi(); if (layout) { computeLayout(); updateVideoBtn(); }
 }
 // ---------- Hands for files that have only one track ----------
 // Follow two hand positions through the song: each note (or the lower / upper part of a chord) goes to the nearer hand.
@@ -586,6 +651,7 @@ function onVisible() {
   if (document.visibilityState && document.visibilityState !== "visible") { S.held.clear(); return; }
   if (midiAccess) hookMidi(); else connectMidi(true);
   resumeAudio(); if (S.playing) keepAwake(true);
+  if (LIB.token && Date.now() - LIB.last > 20000 && (LIB.requests.length || document.body.classList.contains("menu"))) libRefresh(); // a conversion may have finished meanwhile
 }
 document.addEventListener("visibilitychange", onVisible); window.addEventListener("pageshow", onVisible);
 const PKEYS = [[21, "restart"], [22, "listen"], [23, "slower"], [24, "faster"], [105, "hardest bit"], [107, "loop bit"], [108, "play/pause"]];
@@ -1162,140 +1228,307 @@ $("fileInput").onchange = async e => {
 const LIB = {
   get repo() { try { return localStorage.getItem("pp.lib.repo") || ""; } catch (e) { return ""; } },
   get token() { try { return localStorage.getItem("pp.lib.token") || ""; } catch (e) { return ""; } },
-  songs: [], requests: [], sha: null,
+  songs: [], requests: [], run: null, runsOk: true, offline: false, known: null, busy: false, last: 0, q: "", sort: "recent", open: null,
 };
+const ic = (name, cls) => `<svg class="ic${cls ? " " + cls : ""}"><use href="#i-${name}"/></svg>`;
 function ghPath(p) { return String(p).split("/").map(encodeURIComponent).join("/"); }
 function b64utf8(str) { return btoa(unescape(encodeURIComponent(str))); }
 function b64bytes(buf) { let s = ""; const b = new Uint8Array(buf); for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); }
+const b64text = c => decodeURIComponent(escape(atob(String(c).replace(/\n/g, ""))));
 async function gh(method, path, body, raw) {
   const r = await fetch(`https://api.github.com/repos/${LIB.repo}/${path}`, {
     method, headers: { Authorization: "Bearer " + LIB.token, Accept: raw ? "application/vnd.github.raw" : "application/vnd.github+json", ...(body ? { "Content-Type": "application/json" } : {}) },
     body: body ? JSON.stringify(body) : undefined, cache: "no-store",
   });
   if (r.status === 404 && method === "GET") return null;
-  if (!r.ok) { let m = r.status + ""; try { m += " " + (await r.json()).message; } catch {} throw new Error(m); }
+  if (!r.ok) { let m = ""; try { m = (await r.json()).message || ""; } catch (e) {} const err = new Error((r.status + " " + m).trim()); err.status = r.status; throw err; }
   if (raw) return r.arrayBuffer();
   return r.status === 204 ? null : r.json();
 }
+// An error in words a person can act on.
+function ghWhy(e) {
+  const s = e && e.status;
+  if (s === 401) return "the GitHub token has expired or is wrong. Disconnect (bottom of Songs) and paste a new one";
+  if (s === 403 || s === 404) return "the token is not allowed to do this (" + s + ")";
+  if (!s && e && (e.name === "TypeError" || /fetch|network|load failed/i.test(e.message || ""))) return "no internet connection";
+  return (e && e.message) || String(e);
+}
 function libStatus(msg, bad) { const e = $("libStatus"); e.textContent = msg; e.style.color = bad ? "var(--bad)" : ""; }
+function libCached() { try { const o = JSON.parse(localStorage.getItem("pp.lib.cache")); if (o && Array.isArray(o.songs)) return o.songs.filter(s => s && s.id); } catch (e) {} return null; }
+function setLibSongs(songs) { LIB.songs = songs; LIB.known = new Set(songs.map(s => s.id)); store("pp.lib.cache", JSON.stringify({ at: Date.now(), songs })); }
+const okVid = v => typeof v === "string" && /^[\w-]{11}$/.test(v) ? v : null;
+// The video id from any kind of YouTube link (watch, youtu.be, shorts, embed, live).
+function ytId(u) { const m = /(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})(?![\w-])/.exec(String(u || "")); return m ? m[1] : null; }
+const songVid = sg => okVid(sg.videoId) || ytId(sg.source);
+const fold = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const libVer = sg => (sg.updated || sg.added || "") + "/" + (sg.notes || "");
 async function libRefresh() {
-  if (!LIB.token) return;
-  libStatus("Loading…");
+  if (!LIB.token || LIB.busy) return;
+  LIB.busy = true; LIB.last = Date.now(); libStatus("Loading…");
   try {
     const f = await gh("GET", "contents/library.json");
-    LIB.sha = f ? f.sha : null;
-    LIB.songs = f ? (JSON.parse(decodeURIComponent(escape(atob(f.content.replace(/\n/g, ""))))).songs || []) : [];
-    const reqs = (await gh("GET", "contents/requests")) || [];
-    LIB.requests = [];
-    for (const r of reqs.filter(x => x.name.endsWith(".json"))) {
-      const rf = await gh("GET", "contents/" + r.path);
-      try { LIB.requests.push({ ...JSON.parse(decodeURIComponent(escape(atob(rf.content.replace(/\n/g, ""))))), _path: r.path, _sha: rf.sha }); } catch {}
+    let songs = []; if (f) { const o = JSON.parse(b64text(f.content)); if (o && Array.isArray(o.songs)) songs = o.songs.filter(s => s && s.id && s.file); }
+    const known = LIB.known, fresh = known ? songs.filter(s => !known.has(s.id)) : [];
+    setLibSongs(songs); LIB.offline = false;
+    const reqs = ((await gh("GET", "contents/requests")) || []).filter(x => x && /\.json$/.test(x.name || ""));
+    const got = await Promise.all(reqs.map(r => gh("GET", "contents/" + ghPath(r.path)).then(rf => { try { return rf ? Object.assign(JSON.parse(b64text(rf.content)), { _path:r.path, _sha:rf.sha }) : null; } catch (e) { return null; } }, () => null)));
+    LIB.requests = got.filter(Boolean);
+    LIB.run = null; LIB.runsOk = true;
+    if (LIB.requests.some(r => r.status !== "failed")) { // is the laptop doing anything? (needs the token's Actions permission)
+      try { const rr = await gh("GET", "actions/runs?per_page=10"); LIB.run = ((rr && rr.workflow_runs) || []).find(x => /convert\.yml$/.test(x.path || "")) || null; } catch (e) { LIB.runsOk = false; }
     }
-    renderLib(); libStatus(LIB.songs.length + " songs");
-  } catch (e) { libStatus("Error: " + e.message, true); }
+    renderLib(); libStatus(songs.length + (songs.length === 1 ? " song in the library" : " songs in the library"));
+    if (fresh.length) { const sg = fresh[fresh.length - 1]; banner(fresh.length === 1 ? sg.name + " is ready" : fresh.length + " new songs are ready", 10000, [["Open", () => openLibSong(sg)]]); }
+  } catch (e) {
+    LIB.offline = !e.status;
+    libStatus(LIB.offline ? "Offline. Showing the list saved on this phone." : "Could not load: " + ghWhy(e), true); renderLib();
+  }
+  LIB.busy = false;
 }
 function esc(t) { return String(t).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c])); }
+const actOf = ev => { const t = ev.target.closest ? ev.target.closest("[data-a]") : null; return t ? t.dataset.a : null; };
+const thumb = (vid, isNew) => `<div class="th">${vid ? `<img loading="lazy" alt="" src="https://i.ytimg.com/vi/${vid}/mqdefault.jpg" onerror="this.style.display='none'">` : ic("piano")}${isNew ? '<i class="new" title="New"></i>' : ""}</div>`;
+// Why a conversion failed, in plain words.
+function plainReason(err) {
+  const e = String(err || "");
+  if (/on-screen piano keyboard|black-key pattern|too small to be a piano/i.test(e)) return "No piano keyboard was found in the video. It needs a Synthesia-style video: a keyboard along the bottom, with keys that light up.";
+  if (/No lit keys/i.test(e)) return "A keyboard was found, but no key ever lit up. Try a video where the keys change colour as they are played.";
+  if (/Could not (open|read) the video/i.test(e)) return "The downloaded video could not be read. Try again.";
+  if (/Download failed/i.test(e)) {
+    if (/private|unavailable|removed|terminated|not available|copyright/i.test(e)) return "The video is private, removed or blocked in your country.";
+    if (/sign in|age|confirm you|not a bot|cookies/i.test(e)) return "YouTube asks to sign in for this video (age limit or a robot check). Try another video, or try again later.";
+    return "YouTube refused the download. That is often temporary: try again later.";
+  }
+  if (/\b(409|422)\b|library\.json/i.test(e)) return "The song was converted but could not be saved. Try again.";
+  return e ? "It went wrong: " + e.slice(0, 160) : "It went wrong, and no reason was given.";
+}
+const runActive = () => !!LIB.run && LIB.run.status !== "completed";
+// What is happening to a request: failed / being converted / laptop off / waiting.
+function reqState(r) {
+  if (r.status === "failed") return { t:"Failed", bad:true, detail:plainReason(r.error), pic:/keyboard|black-key|lit keys/i.test(r.error || "") };
+  const mins = t => Math.max(0, Math.round((Date.now() - (Date.parse(t || "") || Date.now())) / 60000));
+  if (r.status === "converting") { const m = mins(r.started); return m > 45 ? { t:"Stuck?", bad:true, detail:"It started " + m + " minutes ago and has not finished. Check the window on the laptop, then try again.", wait:true } : { t:"Converting… " + (m < 1 ? "just started" : m + " min") }; }
+  const run = LIB.run;
+  if (!LIB.runsOk) return { t:"Waiting for the laptop", detail:"It converts when the laptop's runner is on (run.cmd).", wait:true };
+  if (run && run.status === "in_progress") return { t:LIB.requests.some(x => x.status === "converting") ? "Next in line" : "Starting…" };
+  if (run && run.status !== "completed") return Date.now() - (Date.parse(run.created_at) || 0) < 90000 ? { t:"Starting…" } : { t:"Laptop is off", detail:"Start run.cmd on the laptop. The song converts by itself once it is on.", wait:true };
+  if (run && run.conclusion === "failure" && (Date.parse(run.created_at) || 0) > (Date.parse(r.requested || "") || 0)) return { t:"Converter crashed", bad:true, detail:"The converter stopped with an error before it got to this song.", link:run.html_url, wait:true };
+  return { t:"Waiting", detail:"Nothing is running yet. Tap Convert now, and make sure run.cmd is open on the laptop.", wait:true };
+}
 function renderLib() {
-  $("libSetup").style.display = LIB.token ? "none" : "";
-  $("libMain").style.display = LIB.token ? "" : "none";
-  const rl = $("reqList"); rl.innerHTML = "";
+  const has = !!LIB.token;
+  $("libSetup").style.display = has ? "none" : ""; $("libMain").style.display = $("libAcct").style.display = has ? "" : "none";
+  if (!has) return;
+  // requests
+  const rl = $("reqList"); rl.innerHTML = ""; let waiting = false;
   for (const r of LIB.requests) {
-    const li = document.createElement("li");
-    const failed = r.status === "failed";
-    li.innerHTML = `<span class="n">${esc(r.name || r.url)}</span><span class="st ${failed ? "bad" : ""}">${failed ? "failed" : "waiting for PC"}</span>` +
-      (failed ? `<span class="x" data-a="retry" title="Retry">⟳</span>` : "") + `<span class="x" data-a="del" title="Cancel">✕</span>`;
-    if (failed && r.error) li.title = r.error;
-    li.onclick = ev => { const a = ev.target.dataset.a; if (a === "del") cancelRequest(r); else if (a === "retry") retryRequest(r); else if (failed) banner(r.error || "Failed"); };
+    const stt = reqState(r); if (stt.wait) waiting = true;
+    const li = document.createElement("li"); li.className = "s";
+    li.innerHTML = thumb(okVid(r.videoId) || ytId(r.url)) + `<div class="mid"><div class="n">${esc(r.name || r.url || r.id)}</div><div class="sub${stt.bad ? " bad" : " busy"}">${esc(stt.t)}</div></div>` +
+      (r.status === "failed" ? `<span class="ib" data-a="retry" title="Try again">${ic("refresh")}</span>` : "") + `<span class="ib" data-a="del" title="${r.status === "failed" ? "Remove" : "Cancel"}">${ic("close")}</span>`;
+    li.onclick = ev => { const a = actOf(ev); if (a === "del") cancelRequest(r); else if (a === "retry") retryRequest(r); };
     rl.appendChild(li);
+    if (stt.detail) {
+      const d = document.createElement("li"); d.className = "more help";
+      d.innerHTML = esc(stt.detail) + (stt.link ? ` <a href="${esc(stt.link)}" target="_blank" rel="noopener">See the log</a>` : "") + (stt.pic ? ` <a href="#" data-a="pic">See what it found</a>` : "");
+      d.onclick = ev => { if (actOf(ev) === "pic") { ev.preventDefault(); showDebugPic(r, d); } };
+      rl.appendChild(d);
+    }
   }
+  $("convertRow").style.display = waiting && !runActive() ? "" : "none";
+  // songs
+  const st = statMap(), cached = new Set(savedSongs().map(x => x.id)), q = fold(LIB.q);
+  const e = s => st["lib-" + s.id] || {}, added = s => Date.parse(s.added || "") || 0, az = (a, b) => String(a.name).localeCompare(String(b.name));
+  const list = LIB.songs.filter(s => !q || fold(s.name).includes(q));
+  if (LIB.sort === "az") list.sort(az);
+  else if (LIB.sort === "fav") list.sort((a, b) => (e(b).fav ? 1 : 0) - (e(a).fav ? 1 : 0) || az(a, b));
+  else list.sort((a, b) => Math.max(e(b).last || 0, added(b)) - Math.max(e(a).last || 0, added(a)) || az(a, b));
+  for (const b of $("libSort").children) b.classList.toggle("on", b.dataset.s === LIB.sort);
+  const note = $("libNote"); note.style.display = LIB.offline ? "" : "none"; if (LIB.offline) note.textContent = "No internet: songs with the arrow mark are on this phone and still open.";
   const ul = $("libList"); ul.innerHTML = "";
-  if (!LIB.songs.length) ul.innerHTML = '<li style="cursor:default;color:var(--muted)">No songs in the library yet</li>';
-  for (const sg of [...LIB.songs].sort((a, b) => a.name.localeCompare(b.name))) {
-    const li = document.createElement("li");
-    if (S.song && S.song.id === "lib-" + sg.id) li.className = "cur";
-    li.innerHTML = `<span class="n">${esc(sg.name)}</span><span class="x" data-a="ren" title="Rename">✎</span><span class="x" data-a="del" title="Delete">✕</span>`;
-    li.onclick = ev => { const a = ev.target.dataset.a; if (a === "ren") renameSong(sg); else if (a === "del") deleteSong(sg); else openLibSong(sg); };
+  if (!list.length) ul.innerHTML = `<li class="more help">${LIB.songs.length ? "No song matches" : LIB.offline ? "The library could not be loaded" : "No songs in the library yet. Add one below."}</li>`;
+  for (const sg of list) {
+    const id = "lib-" + sg.id, x = e(sg), on = cached.has(id), li = document.createElement("li");
+    li.className = "s" + (S.song && S.song.id === id ? " cur" : "") + (LIB.offline && !on ? " off" : "");
+    const parts = []; if (sg.duration > 0) parts.push(fmt(sg.duration)); if (sg.notes) parts.push(sg.notes + " notes");
+    if (x.total) parts.push((x.learned || 0) + "/" + x.total + " bits learned"); else if (!x.opens) parts.push("not played yet");
+    li.innerHTML = thumb(songVid(sg), !x.opens && Date.now() - added(sg) < 3 * 864e5) + `<div class="mid"><div class="n">${esc(sg.name)}</div><div class="sub">${on ? `<span class="ok" title="Saved on this phone">${ic("saved", "sm")}</span> ` : ""}${esc(parts.join(" · "))}</div></div>` +
+      `<span class="ib${x.fav ? " on" : ""}" data-a="fav" title="Favourite">${ic("star")}</span><span class="ib" data-a="more" title="Rename, delete, video">${ic("dots")}</span>`;
+    li.onclick = ev => {
+      const a = actOf(ev);
+      if (a === "fav") { statSet(id, o => { o.fav = !o.fav; }); renderLib(); }
+      else if (a === "more") { LIB.open = LIB.open === sg.id ? null : sg.id; renderLib(); }
+      else openLibSong(sg);
+    };
     ul.appendChild(li);
+    if (LIB.open === sg.id) {
+      const d = document.createElement("li"); d.className = "more"; const vid = songVid(sg);
+      const facts = []; if (sg.added) facts.push("Added " + String(sg.added).slice(0, 10)); if (sg.channel) facts.push("from " + sg.channel); if (sg.hands === "guessed") facts.push("the video has one note colour, so the hands were guessed");
+      d.innerHTML = `<div class="row"><input class="txt" value="${esc(sg.name)}" autocomplete="off"><button data-a="save">Rename</button></div>` +
+        `<div class="row">${vid ? `<a class="btn" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${vid}">${ic("video")} Video</a>` : ""}<button data-a="del">Delete…</button></div>` + (facts.length ? `<div class="help">${esc(facts.join(" · "))}</div>` : "");
+      d.onclick = ev => { const a = actOf(ev); if (a === "save") renameSong(sg, d.querySelector("input").value.trim()); else if (a === "del") deleteSong(sg); };
+      d.querySelector("input").addEventListener("keydown", ev => { if (ev.key === "Enter") renameSong(sg, ev.target.value.trim()); });
+      ul.appendChild(d);
+    }
   }
+  updateVideoBtn();
+}
+async function showDebugPic(r, into) {
+  if (into.querySelector("img")) return;
+  try {
+    const buf = await gh("GET", "contents/debug/" + encodeURIComponent(r.id) + "-keyboard.jpg", null, true) || await gh("GET", "contents/debug/" + encodeURIComponent(r.id) + "-detected.jpg", null, true);
+    if (!buf) { banner("There is no picture for this one", 3000); return; }
+    const img = document.createElement("img"); img.alt = "What the converter saw"; img.style.cssText = "display:block;width:100%;margin-top:6px;border-radius:6px";
+    img.src = URL.createObjectURL(new Blob([buf], { type:"image/jpeg" })); into.appendChild(img);
+  } catch (e) { banner("Could not load the picture: " + ghWhy(e), 4000); }
+}
+async function fetchLibSong(sg) {
+  const buf = await gh("GET", "contents/" + ghPath(sg.file), null, true);
+  if (!buf) throw new Error("the file is missing from the library");
+  const notes = parseMidi(buf);
+  return { id:"lib-" + sg.id, name:sg.name, ver:libVer(sg), notes, one:!!notes.one || sg.hands === "guessed", source:sg.source || "" };
 }
 async function openLibSong(sg) {
   const id = "lib-" + sg.id;
-  // Re-download when the file in the library changed (it gets an "updated" stamp).
-  const ver = (sg.updated || sg.added || "") + "/" + (sg.notes || "");
-  let song = savedSongs().find(x => x.id === id);
-  if (!song || song.ver !== ver) {
-    try { banner("Downloading " + sg.name + "…", 8000); const buf = await gh("GET", "contents/" + ghPath(sg.file), null, true);
-      if (!buf) throw new Error("the file is missing from the library");
-      const notes = parseMidi(buf);
-      song = { id, name:sg.name, ver, notes, one:!!notes.one || sg.hands === "guessed" };
-    } catch (e) { banner("Could not open: " + e.message, 5000); return; }
-    const list = savedSongs().filter(x => x.id !== id); list.push(song); saveSongs(list, id); // cache is optional
+  // Re-download when the file in the library changed (it gets an "updated" stamp). Without internet the saved copy is used.
+  let song = savedSongs().find(x => x.id === id), stale = false;
+  if (!song || song.ver !== libVer(sg)) {
+    try {
+      banner("Downloading " + sg.name + "…", 8000); song = await fetchLibSong(sg);
+      const list = savedSongs().filter(x => x.id !== id); list.push(song); saveSongs(list, id); // keeping a copy is optional
+    } catch (e) { if (!song) { banner(e.status || e.message.indexOf("missing") >= 0 || !/fetch|network|load failed/i.test(e.message || "") && e.name !== "TypeError" ? "Could not open: " + ghWhy(e) : "This song is not on the phone yet, and there is no internet.", 5000); return; } stale = true; }
   }
+  if (song.name !== sg.name) song = Object.assign({}, song, { name:sg.name });
   try { loadSong(song); } catch (e) { banner("Could not open: " + e.message, 5000); return; }
-  fillSongSelect(id, song); renderLib(); document.body.classList.remove("menu"); banner(song.name);
+  fillSongSelect(id, song); renderLib(); document.body.classList.remove("menu"); banner(stale ? song.name + " (saved copy: the newer version could not be downloaded)" : song.name);
 }
-async function saveLibrary(msg) {
-  const r = await gh("PUT", "contents/library.json", { message:msg, content:b64utf8(JSON.stringify({ songs:LIB.songs }, null, 1) + "\n"), ...(LIB.sha ? { sha:LIB.sha } : {}) });
-  LIB.sha = r.content.sha;
+async function downloadAll() {
+  const have = new Map(savedSongs().map(x => [x.id, x.ver])), todo = LIB.songs.filter(sg => have.get("lib-" + sg.id) !== libVer(sg));
+  if (!todo.length) { banner("Every song is already on this phone", 3000); return; }
+  let n = 0;
+  try {
+    for (const sg of todo) {
+      libStatus("Saving " + (n + 1) + " of " + todo.length + "…");
+      const song = await fetchLibSong(sg), list = savedSongs().filter(x => x.id !== song.id); list.push(song);
+      if (!saveSongs(list, song.id) || savedSongs().length < list.length) { banner("The phone's storage for this app is full. " + n + " more songs were saved.", 6000); break; }
+      n++;
+    }
+    if (n === todo.length) banner(n + (n === 1 ? " song" : " songs") + " saved on this phone", 3500);
+  } catch (e) { banner("Stopped after " + n + ": " + ghWhy(e), 5000); }
+  libStatus(LIB.songs.length + " songs in the library"); fillSongSelect(S.song.id, S.song); renderLib();
 }
-async function renameSong(sg) {
-  const name = (window.prompt ? prompt("New name", sg.name) : null); if (!name || name === sg.name) return;
-  try { sg.name = name; await saveLibrary("Rename song: " + name);
-    const list = savedSongs(); const c = list.find(x => x.id === "lib-" + sg.id); if (c) { c.name = name; saveSongs(list); if (S.song.id === c.id) S.song.name = name; fillSongSelect(S.song.id, S.song); }
-    renderLib(); } catch (e) { banner("Rename failed: " + e.message, 5000); libRefresh(); }
+// Every change to library.json: read it, apply the change, write it back; when somebody else (the laptop) wrote in between, start again.
+async function updateLibrary(msg, change) {
+  for (let i = 0; ; i++) {
+    const f = await gh("GET", "contents/library.json");
+    let lib = null; try { lib = f ? JSON.parse(b64text(f.content)) : null; } catch (e) {}
+    if (!lib || typeof lib !== "object") lib = {}; if (!Array.isArray(lib.songs)) lib.songs = [];
+    lib.songs = change(lib.songs) || lib.songs;
+    try { await gh("PUT", "contents/library.json", { message:msg, content:b64utf8(JSON.stringify(lib, null, 1) + "\n"), ...(f ? { sha:f.sha } : {}) }); setLibSongs(lib.songs.filter(s => s && s.id && s.file)); return; }
+    catch (e) { if ((e.status !== 409 && e.status !== 422) || i >= 3) throw e; await new Promise(res => setTimeout(res, 300 * (i + 1))); }
+  }
+}
+async function renameSong(sg, name) {
+  if (!name || name === sg.name) { LIB.open = null; renderLib(); return; }
+  try {
+    await updateLibrary("Rename song: " + name, songs => { const x = songs.find(s => s.id === sg.id); if (x) x.name = name; });
+    const list = savedSongs(), c = list.find(x => x.id === "lib-" + sg.id); if (c) { c.name = name; saveSongs(list); }
+    if (S.song && S.song.id === "lib-" + sg.id) S.song.name = name;
+    fillSongSelect(S.song.id, S.song); LIB.open = null; renderLib(); banner("Renamed", 2000);
+  } catch (e) { banner("Rename failed: " + ghWhy(e), 5000); libRefresh(); }
 }
 async function deleteSong(sg) {
-  if (window.confirm && !confirm("Delete \"" + sg.name + "\" from the library?")) return;
+  if (window.confirm && !confirm("Delete \"" + sg.name + "\" from the library, on every device?")) return;
   try {
     const f = await gh("GET", "contents/" + ghPath(sg.file));
     if (f) await gh("DELETE", "contents/" + ghPath(sg.file), { message:"Delete song: " + sg.name, sha:f.sha });
-    LIB.songs = LIB.songs.filter(x => x.id !== sg.id); await saveLibrary("Library: remove " + sg.name);
-    saveSongs(savedSongs().filter(x => x.id !== "lib-" + sg.id));
-    if (S.song && S.song.id === "lib-" + sg.id) { fillSongSelect(BUILTIN.id); loadSong(BUILTIN); } else fillSongSelect(S.song.id, S.song);
-    renderLib(); banner("Deleted");
-  } catch (e) { banner("Delete failed: " + e.message, 5000); libRefresh(); }
+    await updateLibrary("Library: remove " + sg.name, songs => songs.filter(x => x.id !== sg.id));
+    const id = "lib-" + sg.id; saveSongs(savedSongs().filter(x => x.id !== id));
+    try { localStorage.removeItem("pp.cp." + id); localStorage.removeItem("pp.stats." + id); } catch (e) {}
+    if (S.song && S.song.id === id) { fillSongSelect(BUILTIN.id); loadSong(BUILTIN); } else fillSongSelect(S.song.id, S.song);
+    LIB.open = null; renderLib(); banner("Deleted");
+  } catch (e) { banner("Delete failed: " + ghWhy(e), 5000); libRefresh(); }
 }
 function newId(name) { return (name || "song").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) + "-" + Date.now().toString(36); }
+function ytPreview() {
+  const vid = ytId($("ytUrl").value); $("ytPrev").style.display = vid ? "" : "none";
+  if (vid) { const im = $("ytThumb"), src = "https://i.ytimg.com/vi/" + vid + "/mqdefault.jpg"; if (im.getAttribute("src") !== src) { im.style.display = ""; im.src = src; } $("ytPrevTxt").textContent = "This video will be converted"; }
+}
+let ytBusy = false;
 async function addYouTube() {
-  const url = $("ytUrl").value.trim(), name = $("ytName").value.trim();
-  if (!/^https?:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//.test(url)) { banner("Paste a YouTube link first"); return; }
+  const raw = $("ytUrl").value.trim(), name = $("ytName").value.trim(), vid = ytId(raw);
+  if (!raw) { banner("Paste a YouTube link first"); return; }
+  if (!vid) { banner("That does not look like a link to one YouTube video. Open the video, tap Share, copy the link and paste it here.", 6000); return; }
+  const have = LIB.songs.find(s => songVid(s) === vid);
+  if (have) { banner("Already in your library: " + have.name, 7000, [["Open", () => openLibSong(have)]]); return; }
+  if (LIB.requests.some(r => (okVid(r.videoId) || ytId(r.url)) === vid)) { banner("That video is already waiting to be converted", 4000); return; }
+  if (ytBusy) return; ytBusy = true;
   const id = newId(name || "youtube");
   try {
-    await gh("PUT", "contents/requests/" + id + ".json", { message:"Request: " + (name || url), content:b64utf8(JSON.stringify({ id, url, name, requested:new Date().toISOString() }, null, 1) + "\n") });
-    $("ytUrl").value = ""; $("ytName").value = ""; banner("Sent! It converts when your PC is on."); libRefresh();
-  } catch (e) { banner("Could not send: " + e.message, 5000); }
+    await gh("PUT", "contents/requests/" + id + ".json", { message:"Request: " + (name || vid), content:b64utf8(JSON.stringify({ id, url:"https://www.youtube.com/watch?v=" + vid, videoId:vid, name, requested:new Date().toISOString() }, null, 1) + "\n") });
+    $("ytUrl").value = ""; $("ytName").value = ""; ytPreview(); banner("Sent. It converts on the laptop; this list shows how far it is.", 4500); libRefresh();
+  } catch (e) { banner("Could not send: " + ghWhy(e), 5000); }
+  ytBusy = false;
 }
 async function cancelRequest(r) {
-  try { await gh("DELETE", "contents/" + r._path, { message:"Cancel request", sha:r._sha }); libRefresh(); } catch (e) { banner("Failed: " + e.message, 5000); }
+  try { await gh("DELETE", "contents/" + ghPath(r._path), { message:"Cancel request", sha:r._sha }); } catch (e) { if (e.status !== 409 && e.status !== 404) { banner("Could not cancel: " + ghWhy(e), 5000); return; } } // 409/404: the laptop just changed or finished it
+  libRefresh();
 }
 async function retryRequest(r) {
   try {
-    const { _path, _sha, ...body } = r; body.status = "pending"; body.retry = true; delete body.error;
-    await gh("PUT", "contents/" + _path, { message:"Retry request", content:b64utf8(JSON.stringify(body, null, 1) + "\n"), sha:_sha });
-    banner("Retrying when your PC is on"); libRefresh();
-  } catch (e) { banner("Failed: " + e.message, 5000); }
+    const { _path, _sha, ...body } = r; body.status = "pending"; body.retry = true; delete body.error; delete body.started; delete body.failed; body.requested = new Date().toISOString();
+    await gh("PUT", "contents/" + ghPath(_path), { message:"Retry request", content:b64utf8(JSON.stringify(body, null, 1) + "\n"), sha:_sha });
+    banner("Trying again", 2500); libRefresh();
+  } catch (e) { banner("Could not retry: " + ghWhy(e), 5000); libRefresh(); }
+}
+// Start the converter workflow now (it also starts by itself when a request is added, and every 30 minutes).
+async function convertNow() {
+  try {
+    await gh("POST", "actions/workflows/convert.yml/dispatches", { ref:(LIB.run && LIB.run.head_branch) || "main" });
+    banner("Asked for a conversion. If the laptop is on, it starts within a minute.", 5000); setTimeout(libRefresh, 5000);
+  } catch (e) { banner(e.status === 403 || e.status === 404 ? "This token cannot start a conversion. It needs the permission Actions: Read and write (see the songs repo README)." : "Could not start: " + ghWhy(e), 7000); }
 }
 async function uploadMid(file) {
   try {
     const buf = await file.arrayBuffer(); parseMidi(buf);
     const name = file.name.replace(/\.midi?$/i, ""), id = newId(name), path = "songs/" + id + ".mid";
     await gh("PUT", "contents/" + path, { message:"Add song: " + name, content:b64bytes(buf) });
-    LIB.songs.push({ id, name, file:path, source:"upload", added:new Date().toISOString() });
-    await saveLibrary("Library: add " + name); renderLib(); banner("Uploaded " + name);
-  } catch (e) { banner("Upload failed: " + e.message, 5000); libRefresh(); }
+    await updateLibrary("Library: add " + name, songs => { songs.push({ id, name, file:path, source:"upload", added:new Date().toISOString() }); });
+    renderLib(); banner("Uploaded " + name);
+  } catch (e) { banner("Upload failed: " + ghWhy(e), 5000); libRefresh(); }
 }
+// The original video, at the point of the song where the cursor is (the notes keep the video's timing).
+function curVideo() {
+  if (!S.song) return null;
+  const sg = String(S.song.id).startsWith("lib-") ? LIB.songs.find(x => "lib-" + x.id === S.song.id) : null;
+  return (sg && songVid(sg)) || ytId(S.song.source);
+}
+function updateVideoBtn() { const v = curVideo(), a = $("videoBtn"); a.style.display = v ? "" : "none"; if (v) a.href = "https://www.youtube.com/watch?v=" + v + "&t=" + Math.max(0, Math.floor(S.pos)) + "s"; }
+["pointerdown", "touchstart", "mousedown"].forEach(ev => $("videoBtn").addEventListener(ev, updateVideoBtn));
+$("videoBtn").addEventListener("click", () => { updateVideoBtn(); setPlaying(false); });
+function setTab(t) {
+  t = t === "songs" ? "songs" : "practice";
+  $("tabPractice").style.display = t === "practice" ? "" : "none"; $("tabSongs").style.display = t === "songs" ? "" : "none";
+  $("tabBtnPractice").classList.toggle("on", t === "practice"); $("tabBtnSongs").classList.toggle("on", t === "songs");
+  document.querySelector("aside").scrollTop = 0; store("pp.tab", t);
+  if (t === "songs") { renderLib(); if (LIB.token && Date.now() - LIB.last > 20000) libRefresh(); } else updateVideoBtn();
+}
+$("tabBtnPractice").onclick = () => setTab("practice"); $("tabBtnSongs").onclick = () => setTab("songs");
 $("libSave").onclick = () => {
   const repo = $("libRepo").value.trim(), tok = $("libToken").value.trim();
   if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || !tok) { banner("Fill in the repo and the token"); return; }
   if (!store("pp.lib.repo", repo) || !store("pp.lib.token", tok)) { banner("Could not save: this browser's storage is full or blocked", 5000); return; }
   $("libToken").value = ""; renderLib(); libRefresh();
 };
-$("libLogout").onclick = ev => { ev.preventDefault(); try { localStorage.removeItem("pp.lib.token"); } catch (e) {} LIB.songs = []; LIB.requests = []; renderLib(); };
-$("ytAdd").onclick = addYouTube;
-$("libRefresh").onclick = libRefresh;
+$("libLogout").onclick = ev => { ev.preventDefault(); if (window.confirm && !confirm("Disconnect this phone from the library? Songs already saved on the phone stay.")) return; try { localStorage.removeItem("pp.lib.token"); localStorage.removeItem("pp.lib.cache"); } catch (e) {} LIB.songs = []; LIB.requests = []; LIB.known = null; renderLib(); };
+$("ytAdd").onclick = addYouTube; $("ytUrl").addEventListener("input", ytPreview);
+$("ytThumb").onerror = () => { $("ytThumb").style.display = "none"; $("ytPrevTxt").textContent = "No picture for this link. Is the video still there?"; };
+$("libRefresh").onclick = libRefresh; $("libDlAll").onclick = downloadAll; $("convertNow").onclick = convertNow;
+$("libSearch").addEventListener("input", () => { LIB.q = $("libSearch").value; renderLib(); });
+$("libSort").onclick = ev => { const s = ev.target.dataset && ev.target.dataset.s; if (s) { LIB.sort = s; store("pp.lib.sort", s); renderLib(); } };
 $("libUpload").onclick = () => $("libFile").click();
 $("libFile").onchange = e => { const f = e.target.files[0]; if (f) uploadMid(f); e.target.value = ""; };
-renderLib(); libRefresh();
+{ const s = pref("pp.lib.sort"); if (s === "az" || s === "fav") LIB.sort = s; const c = LIB.token ? libCached() : null; if (c) { LIB.songs = c; LIB.known = new Set(c.map(x => x.id)); } }
 setInterval(() => { if (LIB.token && LIB.requests.some(r => r.status !== "failed") && document.visibilityState === "visible") libRefresh(); }, 30000);
 
 // ---------- Wire up ----------
@@ -1342,7 +1575,7 @@ $("loopBtn").onclick = () => { S.loopOn = !S.loopOn; if (!S.loopOn) S.loopPh = n
 $("pkeysChk").addEventListener("change", () => { $("pkeysHelp").style.display = $("pkeysChk").checked ? "" : "none"; });
 $("addCpBtn").onclick = addCheckpoint;
 $("cpBackBtn").onclick = backToCheckpoint;
-$("menuBtn").onclick = () => document.body.classList.toggle("menu");
+$("menuBtn").onclick = () => { document.body.classList.toggle("menu"); updateVideoBtn(); if ($("tabSongs").style.display !== "none" && LIB.token && Date.now() - LIB.last > 20000) libRefresh(); };
 $("scrim").onclick = () => document.body.classList.remove("menu");
 // Old iOS Web MIDI shims expose inputs as an array, a plain object or a Map: accept all.
 function midiInputs(a) {
@@ -1376,10 +1609,11 @@ S.fx = $("fxChk").checked; S.autoSpd = $("autoSpdChk").checked; DAY.total = dayM
 { const sp = parseFloat(pref("pp.speed")); setSpeed(sp >= 0.25 && sp <= 1.5 ? sp : 0.75); setHand(pref("pp.hand") || "both"); setWait(pref("pp.wait") !== "0"); $("pkeysHelp").style.display = $("pkeysChk").checked ? "" : "none"; }
 $("awakeChk").onchange = () => keepAwake(S.playing);
 $("soundChk").onchange = unlockAudio;
+setTab(pref("pp.tab")); renderLib(); libRefresh();
 fitHeader(); computeLayout(); connectMidi(true);
 setTimeout(() => { if (!midiAccess) connectMidi(true); }, 1500); // some iOS MIDI browsers add Web MIDI a moment after the page loads
 requestAnimationFrame(tick);
-window.__pp = { S, P, pkeyFree, listen, hardestBit, loopNext, loopJoin, setMemo, splitHands, saveStats, stats: () => ST, DAY, setHand, noteOn, noteOff, setPos, setPlaying, parseMidi, onMidi, loopHere, loadSong, draw, banner, layout: () => layout }; // for testing
+window.__pp = { S, P, LIB, ytId, reqState, plainReason, libRefresh, setTab, pkeyFree, listen, hardestBit, loopNext, loopJoin, setMemo, splitHands, saveStats, stats: () => ST, DAY, setHand, noteOn, noteOff, setPos, setPlaying, parseMidi, onMidi, loopHere, loadSong, draw, banner, layout: () => layout }; // for testing
 </script>
 </body>
 </html>
