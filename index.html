@@ -15,7 +15,8 @@
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin:0; height:100%; background:var(--bg); color:var(--text); font:14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overscroll-behavior:none; touch-action:manipulation; -webkit-user-select:none; user-select:none; }
   body { display:flex; flex-direction:column; padding-left:env(safe-area-inset-left); padding-right:env(safe-area-inset-right); }
-  header { display:flex; gap:6px; align-items:center; padding:6px 10px; background:var(--panel); border-bottom:1px solid #000; overflow-x:auto; }
+  header { --hg:6px; display:flex; align-items:center; padding:6px 10px; background:var(--panel); border-bottom:1px solid #000; overflow-x:auto; }
+  header > * + * { margin-left:var(--hg); } /* not flex gap: older iOS has none */
   header .sep { width:1px; align-self:stretch; background:#30343d; margin:0 4px; flex:none; }
   button, select { background:#2b2f38; color:var(--text); border:1px solid #3d424d; border-radius:8px; padding:6px 10px; font:inherit; cursor:pointer; min-height:36px; flex:none; }
   button:hover { background:#353a45; }
@@ -65,7 +66,7 @@
   .help div { margin:3px 0; }
   #banner { position:absolute; left:50%; top:20px; transform:translateX(-50%); background:rgba(0,0,0,.75); padding:8px 14px; border-radius:8px; font-size:18px; pointer-events:none; opacity:0; transition:opacity .3s; text-align:center; max-width:90%; z-index:4; }
   #banner.show { opacity:1; }
-  #rotate { display:none; position:absolute; inset:0; background:rgba(20,21,25,.92); align-items:center; justify-content:center; text-align:center; font-size:17px; padding:30px; z-index:5; }
+  #rotate { display:none; position:fixed; top:0; right:0; bottom:0; left:0; background:rgba(20,21,25,.96); align-items:center; justify-content:center; text-align:center; font-size:17px; padding:30px; z-index:40; }
   #scrim { display:none; }
   input[type=range] { width:110px; }
   input[type=file] { display:none; }
@@ -78,25 +79,26 @@
   @media (max-width: 1000px), (max-height: 520px) {
     #menuBtn { display:block; }
     #status { display:none; }
-    header { padding:4px 8px; gap:4px; padding-top:max(4px, env(safe-area-inset-top)); }
+    header { padding:4px 8px; --hg:4px; padding-top:max(4px, env(safe-area-inset-top)); }
     header .sep { display:none; }
     button { min-height:48px; min-width:44px; padding:6px 8px; font-size:15px; }
     #playBtn { min-width:86px; font-size:16px; }
     #midiChip { margin-left:auto; }
-    #menuBtn { margin-left:0; }
+    #menuBtn { margin-left:var(--hg); }
     .spd button { min-width:38px; }
     #closeBtn { display:block; position:sticky; top:0; float:right; z-index:2; min-width:48px; margin:-4px -4px 0 8px; font-size:18px; }
     aside button, aside select { min-height:44px; }
     aside { position:fixed; top:0; right:0; bottom:0; width:min(330px, 88vw); z-index:20; transform:translateX(100%); transition:transform .2s; border-left:1px solid #000; padding-right:max(12px, env(safe-area-inset-right)); padding-bottom:max(12px, env(safe-area-inset-bottom)); }
     body.menu aside { transform:none; }
-    body.menu #scrim { display:block; position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:19; }
+    body.menu #scrim { display:block; position:fixed; top:0; right:0; bottom:0; left:0; background:rgba(0,0,0,.45); z-index:19; }
     .desk { display:none; }
     #timeline { height:20px; }
   }
   @media (max-width: 840px) { .wide { display:none; } }
   header.tight .wide { display:none; }
-  header.tight2 { gap:2px; } header.tight2 button { padding:6px 5px; } header.tight2 #playBtn { min-width:70px; } header.tight2 .chip .no { display:none; }
-  @media (max-width: 700px) { header { gap:3px; padding-left:6px; padding-right:6px; } button { padding:6px 6px; } #playBtn { min-width:78px; } .chip .yes, .chip .no { display:none; } }
+  header.tight2 { --hg:2px; } header.tight2 button { padding:6px 5px; } header.tight2 #playBtn { min-width:70px; } header.tight2 .chip .no { display:none; }
+  header.tight3 #backBtn, header.tight3 #fwdBtn { display:none; }
+  @media (max-width: 700px) { header { --hg:3px; padding-left:6px; padding-right:6px; } button { padding:6px 6px; } #playBtn { min-width:78px; } .chip .yes, .chip .no { display:none; } }
   @media (orientation: portrait) and (max-width: 600px) { #rotate.need { display:flex; } }
 </style>
 </head>
@@ -351,11 +353,13 @@ function noteOn(m, source) {
   if (!S.song) return;
   const has = (st, mm) => !!st && st.notes.some(n => n.m === mm);
   if (S.wait) {
-    const step = S.steps[S.stepIdx], nx = S.steps[S.stepIdx + 1];
+    const step = S.steps[S.stepIdx];
     const near = !!step && step.t - S.pos < 1.0;
     const ok = has(step, m);
-    const okNext = !!nx && nx.t - S.pos < 1.0 && has(nx, m); // played a little ahead: not a mistake
-    if (!ok && !okNext && near && source !== "mic") wrongNote(m, now);
+    // played a little ahead (the next two steps, or any step within about 0.6 s of the one asked for): not a mistake
+    let okNext = false;
+    if (step && !ok) for (let j = S.stepIdx + 1; j < S.steps.length && (j <= S.stepIdx + 2 || S.steps[j].t - step.t <= 0.6) && S.steps[j].t - S.pos < 1.6; j++) if (has(S.steps[j], m)) { okNext = true; break; }
+    if (!ok && !okNext && near && source !== "mic" && !otherHandNote(m)) wrongNote(m, now);
     // start by playing the first notes, from wherever the song is parked
     if (!S.playing && ok && source !== "mic") { setPos(step.t, true); setPlaying(true); }
   } else {
@@ -367,8 +371,14 @@ function noteOn(m, source) {
       near = true;
       if (S.steps[i].t <= S.pos + win && has(S.steps[i], m)) { ok = true; const n = S.steps[i].notes.find(x => x.m === m); S.pop.set(m, { at:now, h:n.h }); if (S.playing) { burst(n); if (!S.pass.hits.has(i)) { S.pass.hits.add(i); addStreak(now); } } break; }
     }
-    if (!ok && near && source !== "mic") wrongNote(m, now);
+    if (!ok && near && source !== "mic" && !otherHandNote(m)) wrongNote(m, now);
   }
+}
+// Playing one hand: a correct note of the other hand (joining in with the app) is never a mistake.
+function otherHandNote(m) {
+  if (S.hand === "both") return false;
+  for (const n of S.notes) { if (n.t > S.pos + 0.5) break; if (n.m === m && n.h !== S.hand && n.t > S.pos - 0.5) return true; }
+  return false;
 }
 function noteOff(m) { S.held.delete(m); }
 
@@ -406,7 +416,7 @@ async function connectMidi(quiet) {
       try { access.onstatechange = hookMidi; } catch (e) {}
     }
     hookMidi(); if (!quiet) banner(names0(midiAccess), 4000);
-  } catch (e) { if (!quiet) banner("MIDI connection refused: " + (e && (e.name + " " + (e.message||"")) || e) + " (" + navigator.userAgent.slice(0,80) + ")", 8000); console.warn(e); }
+  } catch (e) { if (!quiet) banner("The piano connection was refused. Tap the piano button to try again.", 6000); try { $("status2").textContent = "MIDI error: " + (e && (e.name + " " + (e.message || "")) || e); } catch (e2) {} console.warn(e); }
   midiBusy = false;
 }
 // Bluetooth drops and comes back, and many shims never fire onstatechange: look again regularly.
@@ -418,7 +428,7 @@ function onVisible() {
 }
 document.addEventListener("visibilitychange", onVisible); window.addEventListener("pageshow", onVisible);
 const PKEYS = [[21, "lowest A", "restart"], [23, "lowest B", "slower"], [24, "lowest C", "faster"], [108, "top C", "play / pause"]];
-const pkeyFree = m => m < S.songLo - 1 || m > S.songHi + 1; // not a key the song needs (nor its neighbour)
+const pkeyFree = m => m < S.songLo - 5 || m > S.songHi + 5; // well away from the keys the song needs, so a missed bass note changes nothing
 function pianoShortcut(m) {
   if (!S.song || !$("pkeysChk").checked || !pkeyFree(m)) return false;
   if (m === 21) { backToCheckpoint(); banner("Restart", 1200); }
@@ -775,10 +785,14 @@ function updateTimeline() {
     S.checkpoints.forEach((c, i) => { const d = document.createElement("div"); d.className = "cp"; d.style.left = (100 * c.t / end) + "%"; d.innerHTML = `<span>${i+1}</span>`; tl.appendChild(d); });
   }
 }
-$("timeline").addEventListener("pointerdown", e => {
-  const r = e.currentTarget.getBoundingClientRect(), last = S.notes[S.notes.length-1], end = last.t + last.d + 1;
-  setPos((e.clientX - r.left) / r.width * end);
-});
+{ // tap or drag the bar to move through the song
+  const tl = $("timeline"); let drag = null;
+  const go = e => { const r = tl.getBoundingClientRect(), last = S.notes[S.notes.length-1]; if (!last || !r.width) return; setPos(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * (last.t + last.d + 1)); };
+  tl.addEventListener("pointerdown", e => { drag = e.pointerId; try { tl.setPointerCapture(e.pointerId); } catch (err) {} go(e); e.preventDefault(); });
+  tl.addEventListener("pointermove", e => { if (drag === e.pointerId) go(e); });
+  const stop = e => { if (drag === e.pointerId) drag = null; };
+  tl.addEventListener("pointerup", stop); tl.addEventListener("pointercancel", stop);
+}
 
 // ---------- Checkpoints & loop ----------
 function saveCps() { store("pp.cp." + S.song.id, JSON.stringify(S.checkpoints)); }
@@ -790,9 +804,13 @@ function addCheckpoint() {
 function gotoCp(c) { setPos(c.t); banner("Checkpoint " + fmt(c.t), 1500); document.body.classList.remove("menu"); }
 function backToCheckpoint() {
   if (S.loopOn && S.loopA != null) { seekTo(S.loopA, 1); return; }
-  const before = S.checkpoints.filter(c => c.t < S.pos - 0.3);
+  // The checkpoint at or before the cursor; one further back only on a quick second press.
+  const now = performance.now(), again = now - lastRestart < 1500; lastRestart = now;
+  const before = S.checkpoints.filter(c => c.t <= S.pos + 0.01);
+  if (again && before.length && S.pos - before[before.length-1].t < 0.3) before.pop();
   if (before.length) gotoCp(before[before.length-1]); else setPos(startPos());
 }
+let lastRestart = 0;
 function renderCheckpoints() {
   const ul = $("cpList"); ul.innerHTML = "";
   if (!S.checkpoints.length) { ul.innerHTML = '<li style="cursor:default;color:var(--muted)">None yet</li>'; return; }
@@ -1026,6 +1044,8 @@ setInterval(() => { if (LIB.token && LIB.requests.some(r => r.status !== "failed
 // ---------- Wire up ----------
 $("delBtn").onclick = () => {
   if (!S.song || S.song.id === BUILTIN.id) { banner("The demo song can't be removed"); return; }
+  if (window.confirm && !confirm("Remove \"" + S.song.name + "\" and its checkpoints from this phone?")) return;
+  document.body.classList.remove("menu");
   saveSongs(savedSongs().filter(x => x.id !== S.song.id));
   try { localStorage.removeItem("pp.cp." + S.song.id); } catch (e) {}
   fillSongSelect(BUILTIN.id); loadSong(BUILTIN); banner("Song removed");
@@ -1074,9 +1094,10 @@ $("micBtn").onclick = toggleMic;
 document.querySelectorAll("button, select").forEach(b => b.addEventListener("keydown", e => { if (e.code === "Space" || e.key === "Enter") e.preventDefault(); }));
 // The header must never scroll: when it does not fit (notch insets, wide fonts), drop the least important buttons.
 function fitHeader() {
-  const h = document.querySelector("header"); h.classList.remove("tight", "tight2");
+  const h = document.querySelector("header"); h.classList.remove("tight", "tight2", "tight3");
   if (h.scrollWidth > h.clientWidth + 1) h.classList.add("tight");
   if (h.scrollWidth > h.clientWidth + 1) h.classList.add("tight2");
+  if (h.scrollWidth > h.clientWidth + 1) h.classList.add("tight3");
 }
 const relayout = () => { fitHeader(); computeLayout(); };
 window.addEventListener("resize", () => setTimeout(relayout, 50)); window.addEventListener("orientationchange", () => setTimeout(relayout, 300));
@@ -1093,7 +1114,7 @@ $("soundChk").onchange = unlockAudio;
 fitHeader(); computeLayout(); connectMidi(true);
 setTimeout(() => { if (!midiAccess) connectMidi(true); }, 1500); // some iOS MIDI browsers add Web MIDI a moment after the page loads
 requestAnimationFrame(tick);
-window.__pp = { S, P, noteOn, noteOff, setPos, setPlaying, parseMidi, onMidi, loopHere, loadSong, draw, banner, layout: () => layout }; // for testing
+window.__pp = { S, P, pkeyFree, setHand, noteOn, noteOff, setPos, setPlaying, parseMidi, onMidi, loopHere, loadSong, draw, banner, layout: () => layout }; // for testing
 </script>
 </body>
 </html>
