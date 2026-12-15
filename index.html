@@ -102,14 +102,15 @@
   .help div { margin:3px 0; }
   #banner { position:absolute; left:50%; top:20px; transform:translateX(-50%); background:rgba(0,0,0,.75); padding:8px 14px; border-radius:8px; font-size:18px; pointer-events:none; opacity:0; transition:opacity .3s; text-align:center; max-width:90%; z-index:4; }
   #banner.show { opacity:1; }
-  #banner.act { display:flex; align-items:center; white-space:nowrap; max-width:98%; padding:5px 6px 5px 14px; }
+  #banner.act { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; max-width:98%; padding:5px 6px 5px 14px; }
+  #banner.act button { flex:none; margin-top:2px; margin-bottom:2px; }
   #banner.act.show { pointer-events:auto; }
   #banner button { margin:0 0 0 10px; min-height:40px; font-size:15px; }
   #rotate { display:none; position:fixed; top:0; right:0; bottom:0; left:0; background:rgba(20,21,25,.96); align-items:center; justify-content:center; text-align:center; font-size:17px; padding:30px; z-index:40; }
   #scrim { display:none; }
   input[type=range] { width:110px; }
   input[type=file] { display:none; }
-  .txt { flex:1; min-width:0; background:var(--bg); color:var(--text); border:1px solid #3d424d; border-radius:8px; padding:8px 10px; font:inherit; font-size:16px; -webkit-user-select:text; user-select:text; }
+  .txt { -webkit-appearance:none; appearance:none; flex:1; min-width:0; background:var(--bg); color:var(--text); border:1px solid #3d424d; border-radius:8px; padding:8px 10px; font:inherit; font-size:16px; -webkit-user-select:text; user-select:text; }
   .cplist li .n { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .cplist li .st { font-size:12px; color:var(--muted); }
   .cplist li .st.bad { color:var(--bad); }
@@ -1102,6 +1103,7 @@ function updateLoopUi() {
   $("listenBtn").classList.toggle("on", !!S.demo); $("listenLbl").textContent = S.demo ? "Stop" : "Listen";
   const ph = S.loopOn && S.loopPh; $("loopPhRow").style.display = ph ? "" : "none";
   if (ph) $("joinPhBtn").textContent = ph.a > 0 ? "Join with previous" : "Join with next";
+  fitHeader();
 }
 function setLoopPoint(which) {
   const t = S.pos;
@@ -1175,6 +1177,8 @@ function setHand(h) {
 }
 function setWait(w) { S.wait = !!w; $("waitBtn").classList.toggle("on", S.wait); $("waitBtn").textContent = S.wait ? "Wait mode: on" : "Wait mode: off"; if (S.song) setPos(S.pos); store("pp.wait", S.wait ? "1" : "0"); }
 function pref(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+// A question with its own buttons (the MIDI browser may not show the system's confirm box).
+function ask(msg, yes, fn) { banner(msg, 9000, [[yes, fn], ["Cancel", () => {}]]); }
 let bannerT, bannerUntil = 0; function banner(msg, ms, acts) { // acts: optional [[label, fn], …] shown as buttons
   const b = $("banner"); ms = ms || Math.min(7000, Math.max(2500, 1000 + 55 * String(msg).length)); bannerUntil = performance.now() + ms;
   b.textContent = msg; b.classList.toggle("act", !!acts);
@@ -1370,8 +1374,8 @@ function renderLib() {
       const d = document.createElement("li"); d.className = "more"; const vid = songVid(sg);
       const facts = []; if (sg.added) facts.push("Added " + String(sg.added).slice(0, 10)); if (sg.channel) facts.push("from " + sg.channel); if (sg.hands === "guessed") facts.push("the video has one note colour, so the hands were guessed");
       d.innerHTML = `<div class="row"><input class="txt" value="${esc(sg.name)}" autocomplete="off"><button data-a="save">Rename</button></div>` +
-        `<div class="row">${vid ? `<a class="btn" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${vid}">${ic("video")} Video</a>` : ""}<button data-a="del">Delete…</button></div>` + (facts.length ? `<div class="help">${esc(facts.join(" · "))}</div>` : "");
-      d.onclick = ev => { const a = actOf(ev); if (a === "save") renameSong(sg, d.querySelector("input").value.trim()); else if (a === "del") deleteSong(sg); };
+        `<div class="row">${vid ? `<a class="btn" data-a="video" href="https://www.youtube.com/watch?v=${vid}">${ic("video")} Video</a>` : ""}<button data-a="del">Delete…</button></div>` + (facts.length ? `<div class="help">${esc(facts.join(" · "))}</div>` : "");
+      d.onclick = ev => { const a = actOf(ev); if (a === "save") renameSong(sg, d.querySelector("input").value.trim()); else if (a === "del") deleteSong(sg); else if (a === "video") openOut("https://www.youtube.com/watch?v=" + vid, ev); };
       d.querySelector("input").addEventListener("keydown", ev => { if (ev.key === "Enter") renameSong(sg, ev.target.value.trim()); });
       ul.appendChild(d);
     }
@@ -1442,8 +1446,8 @@ async function renameSong(sg, name) {
     fillSongSelect(S.song.id, S.song); LIB.open = null; renderLib(); banner("Renamed", 2000);
   } catch (e) { banner("Rename failed: " + ghWhy(e), 5000); libRefresh(); }
 }
-async function deleteSong(sg) {
-  if (window.confirm && !confirm("Delete \"" + sg.name + "\" from the library, on every device?")) return;
+function deleteSong(sg) { ask("Delete \"" + sg.name + "\" from the library, on every device?", "Delete", () => deleteSongNow(sg)); }
+async function deleteSongNow(sg) {
   try {
     const f = await gh("GET", "contents/" + ghPath(sg.file));
     if (f) await gh("DELETE", "contents/" + ghPath(sg.file), { message:"Delete song: " + sg.name, sha:f.sha });
@@ -1509,8 +1513,14 @@ function curVideo() {
   return (sg && songVid(sg)) || ytId(S.song.source);
 }
 function updateVideoBtn() { const v = curVideo(), a = $("videoBtn"); a.style.display = v ? "" : "none"; if (v) a.href = "https://www.youtube.com/watch?v=" + v + "&t=" + Math.max(0, Math.floor(S.pos)) + "s"; }
-["pointerdown", "touchstart", "mousedown"].forEach(ev => $("videoBtn").addEventListener(ev, updateVideoBtn));
-$("videoBtn").addEventListener("click", () => { updateVideoBtn(); setPlaying(false); });
+// Open a link outside the app. Web views that cannot open a new window load it in place; the app then comes back where it was.
+function openOut(url, ev) {
+  if (ev) ev.preventDefault();
+  setPlaying(false); saveStats(); if (S.song) store("pp.resume", JSON.stringify({ id:S.song.id, pos:S.pos, at:Date.now() }));
+  let w = null; try { w = window.open(url, "_blank"); } catch (e) {}
+  if (!w) location.href = url;
+}
+$("videoBtn").addEventListener("click", ev => { updateVideoBtn(); openOut($("videoBtn").href, ev); });
 function setTab(t) {
   t = t === "songs" ? "songs" : "practice";
   $("tabPractice").style.display = t === "practice" ? "" : "none"; $("tabSongs").style.display = t === "songs" ? "" : "none";
@@ -1525,7 +1535,7 @@ $("libSave").onclick = () => {
   if (!store("pp.lib.repo", repo) || !store("pp.lib.token", tok)) { banner("Could not save: this browser's storage is full or blocked", 5000); return; }
   $("libToken").value = ""; renderLib(); libRefresh();
 };
-$("libLogout").onclick = ev => { ev.preventDefault(); if (window.confirm && !confirm("Disconnect this phone from the library? Songs already saved on the phone stay.")) return; try { localStorage.removeItem("pp.lib.token"); localStorage.removeItem("pp.lib.cache"); } catch (e) {} LIB.songs = []; LIB.requests = []; LIB.known = null; renderLib(); };
+$("libLogout").onclick = ev => { ev.preventDefault(); ask("Disconnect this phone from the library? Songs already saved on the phone stay.", "Disconnect", () => { try { localStorage.removeItem("pp.lib.token"); localStorage.removeItem("pp.lib.cache"); } catch (e) {} LIB.songs = []; LIB.requests = []; LIB.known = null; renderLib(); }); };
 $("ytAdd").onclick = addYouTube; $("ytUrl").addEventListener("input", ytPreview);
 $("ytThumb").onerror = () => { $("ytThumb").style.display = "none"; $("ytPrevTxt").textContent = "No picture for this link. Is the video still there?"; };
 $("libRefresh").onclick = libRefresh; $("libDlAll").onclick = downloadAll; $("convertNow").onclick = convertNow;
@@ -1539,11 +1549,14 @@ setInterval(() => { if (LIB.token && LIB.requests.some(r => r.status !== "failed
 // ---------- Wire up ----------
 $("delBtn").onclick = () => {
   if (!S.song || S.song.id === BUILTIN.id) { banner("The demo song can't be removed"); return; }
-  if (window.confirm && !confirm("Remove \"" + S.song.name + "\" and its checkpoints from this phone?")) return;
-  document.body.classList.remove("menu");
-  saveSongs(savedSongs().filter(x => x.id !== S.song.id));
-  try { localStorage.removeItem("pp.cp." + S.song.id); } catch (e) {}
-  fillSongSelect(BUILTIN.id); loadSong(BUILTIN); banner("Song removed");
+  const song = S.song;
+  ask("Remove \"" + song.name + "\" and its checkpoints from this phone?", "Remove", () => {
+    document.body.classList.remove("menu");
+    saveSongs(savedSongs().filter(x => x.id !== song.id));
+    try { localStorage.removeItem("pp.cp." + song.id); localStorage.removeItem("pp.stats." + song.id); } catch (e) {}
+    if (S.song === song) { fillSongSelect(BUILTIN.id); loadSong(BUILTIN); } else fillSongSelect(S.song.id, S.song);
+    renderLib(); banner("Song removed");
+  });
 };
 $("songSelect").onchange = e => { const s = allSongs().find(s => s.id === e.target.value); if (!s) return; try { loadSong(s); } catch (err) { banner("Could not open: " + err.message, 5000); fillSongSelect(S.song.id, S.song); } };
 $("playBtn").onclick = () => setPlaying(!S.playing);
@@ -1610,6 +1623,7 @@ let lastId = null; try { lastId = localStorage.getItem("pp.last"); } catch (e) {
 let startSong = allSongs().find(s => s.id === lastId) || BUILTIN;
 try { loadSong(startSong); } catch (e) { startSong = BUILTIN; loadSong(BUILTIN); } // a damaged saved song must not block the app
 fillSongSelect(startSong.id);
+try { const r = JSON.parse(pref("pp.resume") || "null"); if (r && r.id === S.song.id && Date.now() - r.at < 3600000 && r.pos > 0) setPos(r.pos); localStorage.removeItem("pp.resume"); } catch (e) {}
 S.fx = $("fxChk").checked; S.autoSpd = $("autoSpdChk").checked; DAY.total = dayMap()[todayKey()] || 0;
 { const sp = parseFloat(pref("pp.speed")); setSpeed(sp >= 0.25 && sp <= 1.5 ? sp : 0.75); setHand(pref("pp.hand") || "both"); setWait(pref("pp.wait") !== "0"); $("pkeysHelp").style.display = $("pkeysChk").checked ? "" : "none"; }
 $("awakeChk").onchange = () => keepAwake(S.playing);
