@@ -24,15 +24,19 @@
   button:active { transform:scale(.95); background:#3a3f4a; }
   button.on { background:#3b3320; color:var(--accent); border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
   button:disabled { opacity:.45; cursor:default; }
-  #playBtn { min-width:92px; font-weight:700; background:var(--accent); border-color:var(--accent); color:#16130a; }
+  button .ic + span { margin-left:6px; }
+  header button { display:inline-flex; align-items:center; justify-content:center; white-space:nowrap; }
+  #playBtn { min-width:98px; font-weight:700; background:var(--accent); border-color:var(--accent); color:#16130a; }
   #playBtn:active { background:#ffdf8f; }
-  .spd { display:flex; align-items:center; gap:2px; flex:none; }
+  .spd { display:flex; align-items:center; flex:none; } .spd > * + * { margin-left:2px; }
   .spd button { min-width:40px; padding:6px 4px; font-size:20px; line-height:1; }
   #speedHdr { min-width:44px; text-align:center; font-weight:600; font-variant-numeric:tabular-nums; }
   #handBtn { min-width:64px; font-weight:600; }
   #handBtn.R { background:var(--right); border-color:var(--right); color:#10210a; }
   #handBtn.L { background:var(--left); border-color:var(--left); color:#06162b; }
-  .chip { display:flex; align-items:center; gap:5px; padding:6px 8px; }
+  .chip { padding:6px 8px; }
+  .chip .ic, .chip .no { margin-left:5px; } .chip .yes { margin-left:3px; color:var(--right); }
+  :root { --sab:env(safe-area-inset-bottom, 0px); }
   .chip .dot { width:10px; height:10px; border-radius:50%; background:var(--bad); flex:none; }
   .chip.ok .dot { background:var(--right); }
   .chip.ok .no, .chip:not(.ok) .yes { display:none; }
@@ -66,10 +70,10 @@
   .songs li.more a.btn { color:var(--text); }
   .chips { display:flex; margin:0 -6px 8px 0; }
   .chips button { flex:1; min-height:36px; margin-right:6px; padding:4px 6px; font-size:13px; }
-  input[type=checkbox] { width:22px; height:22px; flex:none; margin:0; accent-color:var(--accent); }
+  input[type=checkbox] { width:22px; height:22px; flex:none; margin:0 8px 0 0; accent-color:var(--accent); }
   input[type=range] { accent-color:var(--accent); height:28px; }
   #menuBtn { display:none; margin-left:auto; }
-  label { color:var(--muted); display:flex; align-items:center; gap:6px; }
+  label { color:var(--muted); display:flex; align-items:center; } label > * { margin-right:6px; } label > input[type=range] { margin-left:6px; }
   #status { margin-left:auto; color:var(--muted); font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
   #timeline { position:relative; height:28px; background:#0f1116; cursor:pointer; border-bottom:1px solid #000; flex:none; touch-action:none; }
   #timeline .fill { position:absolute; top:0; bottom:0; left:0; background:linear-gradient(90deg,#2f7fd6,#5fae2c); opacity:.6; border-right:2px solid #fff; }
@@ -83,11 +87,12 @@
   canvas { display:block; width:100%; height:100%; touch-action:none; }
   aside { width:260px; background:var(--panel); padding:0 12px 10px; overflow:auto; border-left:1px solid #000; flex:none; }
   aside h3 { margin:14px 0 8px; padding-top:10px; border-top:1px solid #30343d; font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; }
-  aside .row { display:flex; gap:6px; align-items:center; margin-bottom:8px; flex-wrap:wrap; }
+  aside .row { display:flex; align-items:center; margin:0 -6px 2px 0; flex-wrap:wrap; } aside .row > * { margin:0 6px 6px 0; } aside .row > input[type=file] { margin:0; }
   aside .row > select { flex:1; min-width:0; }
   .cplist { list-style:none; padding:0; margin:0; }
-  .cplist li { display:flex; align-items:center; gap:6px; padding:8px 6px; border-radius:6px; cursor:pointer; }
+  .cplist li { display:flex; align-items:center; padding:8px 6px; border-radius:6px; cursor:pointer; }
   .cplist li:hover { background:#2b2f38; }
+  .cplist li > * + * { margin-left:6px; }
   .cplist li .k { color:var(--accent); font-weight:600; width:14px; }
   .cplist li .t { color:var(--muted); font-size:12px; margin-left:auto; }
   .cplist li .x { color:var(--muted); padding:0 6px; font-size:16px; }
@@ -116,7 +121,7 @@
     header { padding:4px 8px; --hg:4px; padding-top:max(4px, env(safe-area-inset-top)); }
     header .sep { display:none; }
     button { min-height:48px; min-width:44px; padding:6px 8px; font-size:15px; }
-    #playBtn { min-width:86px; font-size:16px; }
+    #playBtn { min-width:94px; font-size:16px; }
     #midiChip { margin-left:auto; }
     #menuBtn { margin-left:var(--hg); }
     .spd button { min-width:38px; }
@@ -133,9 +138,9 @@
   }
   @media (max-width: 840px) { .wide { display:none; } }
   header.tight .wide { display:none; }
-  header.tight2 { --hg:2px; } header.tight2 button { padding:6px 5px; } header.tight2 #playBtn { min-width:70px; } header.tight2 .chip .no { display:none; }
-  header.tight3 #backBtn, header.tight3 #fwdBtn { display:none; }
-  @media (max-width: 700px) { header { --hg:3px; padding-left:6px; padding-right:6px; } button { padding:6px 6px; } #playBtn { min-width:78px; } .chip .yes, .chip .no { display:none; } }
+  header.tight2 { --hg:2px; } header.tight2 button { padding:6px 5px; } header.tight2 #playBtn { min-width:86px; } header.tight2 .chip .no, header.tight2 .lbl { display:none; }
+  header.tight3 #backBtn, header.tight3 #fwdBtn, header.tight3 #playLbl { display:none; } header.tight3 #playBtn { min-width:56px; }
+  @media (max-width: 700px) { header { --hg:3px; padding-left:6px; padding-right:6px; } button { padding:6px 6px; } .chip .yes, .chip .no { display:none; } }
   @media (orientation: portrait) and (max-width: 600px) { #rotate.need { display:flex; } }
 </style>
 </head>
@@ -160,25 +165,25 @@
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
 </svg>
 <header>
-  <button id="playBtn" title="Space">▶ Play</button>
+  <button id="playBtn" title="Space"><svg class="ic"><use id="playIc" href="#i-play"/></svg><span id="playLbl">Play</span></button>
   <button id="backBtn" title="← back 2 seconds">−2s</button>
-  <button id="stepBackBtn" class="wide" title="Shift+← back one note">◂ note</button>
+  <button id="stepBackBtn" class="wide" title="Shift+← back one note"><svg class="ic"><use href="#i-back"/></svg><span>note</span></button>
   <button id="fwdBtn" title="→ forward 2 seconds">+2s</button>
-  <button id="cpBackBtn" title="Backspace: back to the loop start, the last checkpoint, or the beginning">↩ Restart</button>
+  <button id="cpBackBtn" title="Backspace: back to the loop start, the last checkpoint, or the beginning"><svg class="ic"><use href="#i-restart"/></svg><span class="lbl">Restart</span></button>
   <span class="sep"></span>
-  <button id="loopBitBtn" title="Repeat the phrase you are on until you tap again">Loop bit</button>
-  <button id="listenBtn" title="Hear this bit played with both hands, then it is your turn">Listen</button>
-  <button id="addCpBtn" class="wide" title="Enter: add a checkpoint here">⚑ Mark</button>
+  <button id="loopBitBtn" title="Repeat the phrase you are on until you tap again"><svg class="ic"><use href="#i-loop"/></svg><span id="loopLbl">Loop bit</span></button>
+  <button id="listenBtn" title="Hear this bit played with both hands, then it is your turn"><svg class="ic"><use href="#i-listen"/></svg><span class="lbl" id="listenLbl">Listen</span></button>
+  <button id="addCpBtn" class="wide" title="Enter: add a checkpoint here"><svg class="ic"><use href="#i-flag"/></svg><span>Mark</span></button>
   <span class="sep"></span>
   <span class="spd"><button id="slowBtn" title="↓ slower">−</button><span id="speedHdr" title="Speed">75%</span><button id="fastBtn" title="↑ faster">+</button></span>
   <button id="handBtn" title="Which hand you play (the app plays the other one)">Both</button>
   <div id="status">No piano connected</div>
-  <button id="midiChip" class="chip" title="Piano connection"><span class="dot"></span>🎹<span class="yes wide"> ✓</span><span class="no"> Connect</span></button>
-  <button id="menuBtn" title="Settings">☰</button>
+  <button id="midiChip" class="chip" title="Piano connection"><span class="dot"></span><svg class="ic"><use href="#i-piano"/></svg><span class="yes wide"><svg class="ic sm"><use href="#i-check"/></svg></span><span class="no">Connect</span></button>
+  <button id="menuBtn" title="Practice settings and songs"><svg class="ic"><use href="#i-menu"/></svg></button>
 </header>
 <div id="timeline"><div class="fill"></div><canvas id="tlc"></canvas><span class="time"></span></div>
 <main>
-  <div id="stage"><canvas id="cv"></canvas><div id="banner"></div><div id="rotate" class="need">Turn your phone sideways 🔄<br>The keyboard needs the width.</div></div>
+  <div id="stage"><canvas id="cv"></canvas><div id="banner"></div><div id="rotate" class="need">Turn your phone sideways<br>The keyboard needs the width.</div></div>
   <div id="scrim"></div>
   <aside>
     <div id="drawerHead"><button class="tab on" id="tabBtnPractice">Practice</button><button class="tab" id="tabBtnSongs">Songs</button><button id="closeBtn" title="Close"><svg class="ic"><use href="#i-close"/></svg></button></div>
@@ -448,7 +453,7 @@ function setPos(p, keepPresses) {
   S.pos = Math.min(Math.max(0, p), end);
   S.stepIdx = S.steps.findIndex(s => s.t >= S.pos - 0.001);
   if (S.stepIdx < 0) S.stepIdx = S.steps.length;
-  S.nwIdx = S.stepIdx; S.peek = -1;
+  S.nwIdx = S.stepIdx; S.peek = -1; S.fin = null;
   S.stepArrived = 0; S.leadTo = 0; S.hint = null; S.played = new Set(S.notes.filter(n => n.t < S.pos));
   if (!keepPresses) S.recent.clear(); // presses made before a jump must not pass later steps
   S.pass = { first:S.stepIdx, hits:new Set(), slips:0, peeks:0 }; // a new attempt starts at every jump
@@ -464,7 +469,7 @@ function setPlaying(p) {
   if (p && S.song && S.pos > songEnd()) { if (S.loopOn && S.loopA != null) seekTo(S.loopA, 1); else setPos(startPos()); } // Play at the end = play again
   if (!p) { S.recent.clear(); if (S.demo) { S.demo = null; S.demoKeys.clear(); updateLoopUi(); } saveStats(); }
   else S.stepArrived = 0; // time spent paused is not hesitation
-  S.playing = p; $("playBtn").textContent = p ? "❚❚ Pause" : "▶ Play";
+  S.playing = p; $("playIc").setAttribute("href", p ? "#i-pause" : "#i-play"); $("playLbl").textContent = p ? "Pause" : "Play";
   keepAwake(p);
 }
 function jumpStep(delta) {
@@ -507,7 +512,8 @@ function frame(now) {
     S.pos = next;
     if (S.demo) { if (S.pos >= S.demo.b) endDemo(); }
     else if (S.loopOn && S.loopA != null && S.loopB != null && S.pos >= S.loopB) loopPassEnd();
-    else if (S.pos > songEnd() + 0.8) { const r = passResult(S.steps.length), whole = S.pass.first === 0; setPlaying(false); if (r.clean) celebrate(whole ? "The whole song without a mistake! ★" : "Clean to the end! ★"); else banner("End of song" + (r.slips ? ". " + r.slips + (r.slips === 1 ? " slip" : " slips") : ""), 3000); }
+    else if (S.pos > songEnd() + 0.8) { const r = passResult(S.steps.length), whole = S.pass.first === 0; setPlaying(false);
+      S.fin = (r.clean ? "Finished without a mistake ★" : "Finished · " + (r.slips ? r.slips + (r.slips === 1 ? " slip" : " slips") : "no wrong notes")) + (S.pass.best >= 5 ? " · best streak " + S.pass.best : ""); if (r.clean) celebrate(whole ? "The whole song without a mistake! ★" : "Clean to the end! ★"); else banner("End of song" + (r.slips ? ". " + r.slips + (r.slips === 1 ? " slip" : " slips") : ""), 3000); }
   }
   draw(now, dt); updateTimeline();
 }
@@ -547,7 +553,7 @@ function loopPassEnd() {
 }
 // ---------- Input handling ----------
 function addStreak(now) {
-  S.streak++; S.streakAt = now;
+  S.streak++; S.streakAt = now; if (S.streak > (S.pass.best || 0)) S.pass.best = S.streak;
   if (S.fx && (S.streak === 10 || S.streak === 25 || S.streak % 50 === 0)) for (let i = 0; i < 14 && P.length < 110; i++) P.push({ x:60, y:26, vx:(Math.random() - .5) * 220, vy:(Math.random() - .6) * 160, g:260, life:1, decay:1.6, s:4, col:ACC });
 }
 // Was the stretch since the last jump played completely and without a wrong note?
@@ -564,7 +570,7 @@ function celebrate(msg, acts) {
 }
 function wrongNote(m, now) {
   if (S.flash.get(m) > now - 40) return; // the same press delivered twice
-  S.flash.set(m, now); S.flashAt = now; S.streak = 0;
+  S.flash.set(m, now); S.flashAt = now; S.streak = 0; S.fin = null;
   if (S.playing) { S.pass.slips++; const i = Math.min(S.stepIdx, S.steps.length - 1); if (i >= 0 && !S.demo) { stArr()[i*3 + 1]++; stDirty = true; } if (S.memo >= 2 && S.wait) peek(); }
   // tell the player which way to move: compare with the nearest note that is being asked for
   const step = S.wait ? S.steps[S.stepIdx] : null;
@@ -867,7 +873,9 @@ function computeLayout() {
   // gradients are built here once, never per frame
   const glow = ctx.createLinearGradient(0, hitY - 18, 0, hitY); glow.addColorStop(0, "rgba(255,209,102,0)"); glow.addColorStop(1, "rgba(255,209,102,.3)");
   const white = ctx.createLinearGradient(0, hitY, 0, H); white.addColorStop(0, "#fbf9f4"); white.addColorStop(1, "#ddd8cc");
-  layout = { W, H, ww, kbH, hitY, keys, glow, white };
+  // in landscape the home indicator covers the bottom edge: lift the key labels above it
+  let sab = 0; try { sab = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--sab")) || 0; } catch (e) {}
+  layout = { W, H, ww, kbH, hitY, keys, glow, white, lift: Math.min(sab, kbH * 0.2) };
 }
 function keyAt(x, y) {
   if (!layout || y < layout.hitY) return null;
@@ -889,7 +897,7 @@ function pill(txt, cx, y, font, col) { // text on a dark rounded plate; y is the
 }
 function draw(now, dt) {
   if (!layout || !S.song) return;
-  const { W, H, kbH, hitY, keys, ww } = layout, fx = S.fx;
+  const { W, H, kbH, hitY, keys, ww, lift } = layout, fx = S.fx;
   ctx.globalAlpha = 1; ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H);
   // octave lines
   ctx.fillStyle = "#242832";
@@ -909,7 +917,8 @@ function draw(now, dt) {
   }
   // falling notes
   const noteFont = Math.round(Math.min(18, Math.max(10, ww * 0.5)));
-  ctx.font = `700 ${noteFont}px ${FONT}`; ctx.textAlign = "center"; ctx.lineWidth = 2; ctx.strokeStyle = "#fff";
+  const fontW = `700 ${noteFont}px ${FONT}`, fontB = `700 ${Math.max(9, Math.min(noteFont, Math.floor(ww * 0.62 * 0.56)))}px ${FONT}`; let curFont = fontW; // sharps are narrower: smaller, light text
+  ctx.font = fontW; ctx.textAlign = "center"; ctx.lineWidth = 2; ctx.strokeStyle = "#fff";
   for (const n of S.notes) {
     if (n.t > S.pos + 3.4) break;
     if (n.t + n.d < S.pos - 0.6) continue;
@@ -927,7 +936,7 @@ function draw(now, dt) {
       ctx.stroke();
     }
     if (w > 9 && h > 12) { ctx.fillStyle = "rgba(255,255,255,.22)"; ctx.fillRect(x + 1.5, y1 - h + 5, 3, h - 10); } // cheap bevel
-    if (k.w > 13 && h > noteFont + 3 && !(mine && memo && !(peeked && next && S.playing))) { ctx.fillStyle = hc[2]; ctx.fillText(NAMES[n.m % 12], k.x + k.w/2, y1 - 4); }
+    if (k.w > 13 && h > noteFont + 3 && !(mine && memo && !(peeked && next && S.playing))) { const f = k.black ? fontB : fontW; if (f !== curFont) ctx.font = curFont = f; ctx.fillStyle = k.black ? "#fff" : hc[2]; ctx.fillText(NAMES[n.m % 12], k.x + k.w/2, y1 - 4); }
   }
   ctx.globalAlpha = 1;
   // hit line: warm glow, pulsing while the song waits for you
@@ -958,7 +967,7 @@ function draw(now, dt) {
   ctx.font = `12px ${FONT}`; ctx.textAlign = "center";
   for (const [m, k] of keys) if (!k.black) {
     ctx.fillStyle = kcol(m) || layout.white; ctx.fillRect(k.x + 0.5, hitY + 1, k.w - 1, kbH - 1);
-    if (m % 12 === 0) { ctx.fillStyle = "#55585f"; ctx.fillText("C" + (m/12 - 1), k.x + k.w/2, H - 6); }
+    if (m % 12 === 0 && !target.has(m)) { ctx.fillStyle = "#55585f"; ctx.fillText("C" + (m/12 - 1), k.x + k.w/2, H - 6 - lift); }
   }
   ctx.fillStyle = "rgba(0,0,0,.22)"; ctx.fillRect(0, hitY + 1, W, 4);
   const bh = kbH * 0.62;
@@ -973,7 +982,7 @@ function draw(now, dt) {
     for (const [m] of target) {
       const k = keys.get(m); if (!k) continue;
       ctx.font = `700 ${k.black ? Math.min(fs, 14) : fs}px ${FONT}`;
-      ctx.fillText(NAMES[m % 12], k.x + k.w/2, k.black ? hitY + bh - 8 : H - 22);
+      ctx.fillText(NAMES[m % 12], k.x + k.w/2, k.black ? hitY + bh - 8 : H - 12 - lift);
     }
   }
   if (now - S.flashAt < 700) {
@@ -992,12 +1001,7 @@ function draw(now, dt) {
     ctx.globalAlpha = 1;
   }
   // streak
-  if (S.streak >= 5) {
-    const a = now - S.streakAt, sc = fx && a < 150 ? 1.25 - .25 * a / 150 : 1;
-    ctx.save(); ctx.translate(12, 28); ctx.scale(sc, sc);
-    ctx.font = `700 18px ${FONT}`; ctx.textAlign = "left"; ctx.fillStyle = "rgba(0,0,0,.5)"; ctx.fillText(S.streak + " in a row", 1, 1); ctx.fillStyle = ACC; ctx.fillText(S.streak + " in a row", 0, 0);
-    ctx.restore();
-  }
+  if (S.streak >= 5 && !S.fin && !S.demo) pill(S.streak + " in a row", 0, 30, `700 ${fx && now - S.streakAt < 150 ? 18 : 16}px ${FONT}`, ACC);
   // wrong note: say which way to go
   if (S.hint && now - S.hint.at < 1500) {
     const k = keys.get(S.hint.m);
@@ -1010,8 +1014,9 @@ function draw(now, dt) {
     ctx.fillStyle = "rgba(0,0,0,.6)"; ctx.fillText(txt, 11, hitY - 23); ctx.fillStyle = "#fff"; ctx.fillText(txt, 10, hitY - 24);
   }
   if (!S.playing && now > bannerUntil) { // (a banner uses the same spot)
-    const line1 = S.pos > songEnd() ? "Finished. Press ▶ to play it again" : S.wait ? "Press ▶, or just play the lit keys" : "Press ▶ to play";
+    const line1 = S.fin ? S.fin : S.pos > songEnd() ? "Finished. Press Play to play it again" : S.wait ? "Press Play, or just play the lit keys" : "Press Play to start";
     pill(line1, W/2, 34, `700 17px ${FONT}`, "#fff");
+    if (S.fin) { pill("Play again, or use Loop bit on the hard part", W/2, 66, `13px ${FONT}`, "#d5d7dd"); return; }
     const leg = midiCount > 0 && $("pkeysChk").checked && pkUsed < 3 ? pkeyLegend() : "";
     const line2 = S.hand !== "both" && $("soundChk").checked && !audioRunning() ? "Tap the screen once to hear the other hand" : leg || progressLine(now);
     if (line2) pill(line2, W/2, 66, `13px ${FONT}`, "#d5d7dd");
@@ -1083,8 +1088,8 @@ function renderCheckpoints() {
   if (!S.checkpoints.length) { ul.innerHTML = '<li style="cursor:default;color:var(--muted)">None yet</li>'; return; }
   S.checkpoints.forEach((c, i) => {
     const li = document.createElement("li");
-    li.innerHTML = `<span class="k">${i+1}</span><span>Checkpoint</span><span class="t">${fmt(c.t)}</span><span class="x" title="Delete">✕</span>`;
-    li.onclick = ev => { if (ev.target.classList.contains("x")) { S.checkpoints.splice(i, 1); saveCps(); renderCheckpoints(); } else gotoCp(c); };
+    li.innerHTML = `<span class="k">${i+1}</span><span>Checkpoint</span><span class="t">${fmt(c.t)}</span><span class="x" data-x="1" title="Delete">${ic("close")}</span>`;
+    li.onclick = ev => { if (ev.target.closest && ev.target.closest("[data-x]")) { S.checkpoints.splice(i, 1); saveCps(); renderCheckpoints(); } else gotoCp(c); };
     ul.appendChild(li);
   });
 }
@@ -1093,8 +1098,8 @@ function updateLoopUi() {
   $("loopBtn").classList.toggle("on", S.loopOn); $("loopBtn").textContent = S.loopOn ? "Loop on" : "Loop off";
   $("loopABtn").textContent = S.loopA != null ? "A " + fmt(S.loopA) : "Loop A";
   $("loopBBtn").textContent = S.loopB != null ? "B " + fmt(S.loopB) : "Loop B";
-  $("loopBitBtn").classList.toggle("on", S.loopOn); $("loopBitBtn").textContent = S.loopOn ? "Looping ✕" : "Loop bit";
-  $("listenBtn").classList.toggle("on", !!S.demo); $("listenBtn").textContent = S.demo ? "Listening ✕" : "Listen";
+  $("loopBitBtn").classList.toggle("on", S.loopOn); $("loopLbl").textContent = S.loopOn ? "Looping" : "Loop bit";
+  $("listenBtn").classList.toggle("on", !!S.demo); $("listenLbl").textContent = S.demo ? "Stop" : "Listen";
   const ph = S.loopOn && S.loopPh; $("loopPhRow").style.display = ph ? "" : "none";
   if (ph) $("joinPhBtn").textContent = ph.a > 0 ? "Join with previous" : "Join with next";
 }
@@ -1124,7 +1129,7 @@ function loopHere() {
   if (S.loopOn) { S.loopOn = false; S.loopA = S.loopB = null; S.loopPh = null; updateLoopUi(); banner("Loop off", 1500); return; }
   if (!S.steps.length) return;
   const p = phraseOf(cursorStep()), n = loopPhrases(p, p);
-  banner("Looping this bit (" + n + " notes). Tap Looping to stop.", 3500);
+  banner("Looping this bit (" + n + " notes). Tap the loop button again to stop.", 3500);
 }
 function loopNext() {
   const ph = S.loopPh; if (!ph) return;
@@ -1320,7 +1325,7 @@ function renderLib() {
   $("libSetup").style.display = has ? "none" : ""; $("libMain").style.display = $("libAcct").style.display = has ? "" : "none";
   if (!has) return;
   // requests
-  const rl = $("reqList"); rl.innerHTML = ""; let waiting = false;
+  const rl = $("reqList"); rl.innerHTML = ""; let waiting = false; const said = new Set();
   for (const r of LIB.requests) {
     const stt = reqState(r); if (stt.wait) waiting = true;
     const li = document.createElement("li"); li.className = "s";
@@ -1328,8 +1333,8 @@ function renderLib() {
       (r.status === "failed" ? `<span class="ib" data-a="retry" title="Try again">${ic("refresh")}</span>` : "") + `<span class="ib" data-a="del" title="${r.status === "failed" ? "Remove" : "Cancel"}">${ic("close")}</span>`;
     li.onclick = ev => { const a = actOf(ev); if (a === "del") cancelRequest(r); else if (a === "retry") retryRequest(r); };
     rl.appendChild(li);
-    if (stt.detail) {
-      const d = document.createElement("li"); d.className = "more help";
+    if (stt.detail && !said.has(stt.detail)) { // the same explanation is given once
+      said.add(stt.detail); const d = document.createElement("li"); d.className = "more help";
       d.innerHTML = esc(stt.detail) + (stt.link ? ` <a href="${esc(stt.link)}" target="_blank" rel="noopener">See the log</a>` : "") + (stt.pic ? ` <a href="#" data-a="pic">See what it found</a>` : "");
       d.onclick = ev => { if (actOf(ev) === "pic") { ev.preventDefault(); showDebugPic(r, d); } };
       rl.appendChild(d);
@@ -1396,7 +1401,7 @@ async function openLibSong(sg) {
     try {
       banner("Downloading " + sg.name + "…", 8000); song = await fetchLibSong(sg);
       const list = savedSongs().filter(x => x.id !== id); list.push(song); saveSongs(list, id); // keeping a copy is optional
-    } catch (e) { if (!song) { banner(e.status || e.message.indexOf("missing") >= 0 || !/fetch|network|load failed/i.test(e.message || "") && e.name !== "TypeError" ? "Could not open: " + ghWhy(e) : "This song is not on the phone yet, and there is no internet.", 5000); return; } stale = true; }
+    } catch (e) { if (!song) { banner(ghWhy(e) === "no internet connection" ? "This song is not on the phone yet, and there is no internet." : "Could not open: " + ghWhy(e), 5000); return; } stale = true; }
   }
   if (song.name !== sg.name) song = Object.assign({}, song, { name:sg.name });
   try { loadSong(song); } catch (e) { banner("Could not open: " + e.message, 5000); return; }
