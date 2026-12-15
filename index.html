@@ -173,7 +173,7 @@
   <button id="cpBackBtn" title="Backspace: back to the loop start, the last checkpoint, or the beginning"><svg class="ic"><use href="#i-restart"/></svg><span class="lbl">Restart</span></button>
   <span class="sep"></span>
   <button id="loopBitBtn" title="Repeat the phrase you are on until you tap again"><svg class="ic"><use href="#i-loop"/></svg><span id="loopLbl">Loop bit</span></button>
-  <button id="listenBtn" title="Hear this bit played with both hands, then it is your turn"><svg class="ic"><use href="#i-listen"/></svg><span class="lbl" id="listenLbl">Listen</span></button>
+  <button id="listenBtn" title="Hear it played with both hands until you stop it, or to the end of the loop"><svg class="ic"><use href="#i-listen"/></svg><span class="lbl" id="listenLbl">Listen</span></button>
   <button id="addCpBtn" class="wide" title="Enter: add a checkpoint here"><svg class="ic"><use href="#i-flag"/></svg><span>Mark</span></button>
   <span class="sep"></span>
   <span class="spd"><button id="slowBtn" title="↓ slower">−</button><span id="speedHdr" title="Speed">75%</span><button id="fastBtn" title="↑ faster">+</button></span>
@@ -1146,7 +1146,7 @@ function loopJoin() {
   if (a < 0 || b >= S.phrases.length) return;
   loopPhrases(a, b); banner("Two bits together: the join is the hard part", 3000);
 }
-// Listen first: the app plays this bit (both hands) at the practice speed, then it is your turn.
+// Listen: the app plays both hands at the practice speed, to the end of the loop (or of the song) or until Stop.
 function listen() {
   if (S.demo) { endDemo(); return; }
   if (!S.song || !S.steps.length) return;
@@ -1154,7 +1154,9 @@ function listen() {
   if (!$("soundChk").checked) { $("soundChk").checked = true; store("pp.sound", "1"); }
   let a, b;
   if (S.loopOn && S.loopA != null && S.loopB != null) { a = S.loopA; b = S.loopB; }
-  else { const p = phraseOf(cursorStep()), sp = phraseSpan(p, p); a = sp.a; b = sp.b; }
+  else { // no loop: from the current note to the end of the song, until Stop
+    const st = S.steps[Math.min(Math.max(cursorStep(), 0), S.steps.length - 1)];
+    a = st ? st.t : S.notes[0].t; b = S.notes.reduce((m, n) => Math.max(m, n.t + n.d), 0) + 0.3; }
   seekTo(a, 0.4); S.demo = { a, b }; S.demoKeys.clear(); S.recent.clear();
   if (!S.playing) setPlaying(true);
   updateLoopUi(); banner(audioRunning() ? "Listen…" : "Tap the screen once so the app can play sound", audioRunning() ? 1500 : 4000);
